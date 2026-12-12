@@ -4,6 +4,7 @@
 
 #import "LegacyComponentsInternal.h"
 #import "TGColor.h"
+#import "TGIOS6Theme.h"
 
 #import "TGViewController.h"
 #import "TGNavigationController.h"
@@ -54,7 +55,7 @@ static id<TGNavigationBarMusicPlayerProvider> _musicPlayerProvider;
 
 static bool TGNavigationBarClassicIOS6Style(void)
 {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:@"TGClassicIOS6Style"];
+    return TGIOS6ThemeEnabled();
 }
 
 static void TGNavigationBarApplyClassicFontToLabels(UIView *view)
@@ -169,16 +170,16 @@ static void TGNavigationBarApplyClassicEdgeButtonFonts(UINavigationBar *navigati
         if (_classicIOS6GradientLayer == nil)
         {
             _classicIOS6GradientLayer = [CAGradientLayer layer];
-            _classicIOS6GradientLayer.colors = @[(id)UIColorRGB(0xE63A3A).CGColor, (id)UIColorRGB(0xC42727).CGColor];
             _classicIOS6GradientLayer.locations = @[@0.0f, @1.0f];
             [_backgroundContainerView.layer insertSublayer:_classicIOS6GradientLayer above:_barBackgroundView.layer];
         }
+        _classicIOS6GradientLayer.colors = @[(id)TGIOS6ThemeBarTopColor().CGColor, (id)TGIOS6ThemeBarBottomColor().CGColor];
         _classicIOS6GradientLayer.hidden = false;
         _barBackgroundView.backgroundColor = [UIColor clearColor];
-        _stripeView.backgroundColor = UIColorRGB(0xC42727);
+        _stripeView.backgroundColor = TGIOS6ThemeBarSeparatorColor();
         // On iOS 6 tintColor controls the actual glossy UIBarButtonItem skin.
         // White made the native buttons look like unfinished white cut-outs.
-        self.tintColor = iosMajorVersion() <= 6 ? UIColorRGB(0xE63A3A) : [UIColor whiteColor];
+        self.tintColor = iosMajorVersion() <= 6 ? TGIOS6ThemeNativeBarTintColor() : [UIColor whiteColor];
     }
     else
     {
@@ -190,7 +191,7 @@ static void TGNavigationBarApplyClassicEdgeButtonFonts(UINavigationBar *navigati
     
     NSMutableDictionary *attributes = [[NSMutableDictionary alloc] init];
     attributes[UITextAttributeTextColor] = classicStyle ? [UIColor whiteColor] : pallete.titleColor;
-    attributes[UITextAttributeTextShadowColor] = classicStyle ? UIColorRGBA(0xE63A3A, 0.9f) : [UIColor clearColor];
+    attributes[UITextAttributeTextShadowColor] = classicStyle ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
     if (classicStyle)
         attributes[UITextAttributeTextShadowOffset] = [NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)];
     if (iosMajorVersion() < 7 || classicStyle)

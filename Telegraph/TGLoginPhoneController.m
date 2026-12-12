@@ -37,10 +37,16 @@
 #import "TGAccountSignals.h"
 #import "TGPresentation.h"
 
+/*
+ * The login screens are always light.
+ *
+ * They previously followed "iOS 6 chrome or dark palette", but sign-in happens
+ * before a theme means anything, and with the dark RedGram palette selected the
+ * number entry turned black-on-black.
+ */
 static bool TGRedGramDarkLoginAppearance(void)
 {
-    TGPresentation *presentation = [TGPresentation current];
-    return [TGPresentation classicIOS6Style] || (presentation != nil && presentation.pallete.isDark);
+    return false;
 }
 
 static UIImage *TGRedGramLoginSurfaceImage(UIColor *color, UIColor *borderColor)

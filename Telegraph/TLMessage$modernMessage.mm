@@ -4,6 +4,7 @@
 #import "TLPeer.h"
 #import "IOS6FeatureProbe.h"
 #import "TLUser$modernUser.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGPeerIdAdapter.h"
 
 //message flags:# out:flags.1?true mentioned:flags.4?true media_unread:flags.5?true silent:flags.13?true post:flags.14?true id:int from_id:flags.8?int to_id:Peer fwd_from:flags.2?MessageFwdHeader via_bot_id:flags.11?int reply_to_msg_id:flags.3?int date:int message:string media:flags.9?MessageMedia reply_markup:flags.6?ReplyMarkup entities:flags.7?Vector<MessageEntity> views:flags.10?int edit_date:flags.15?int post_author:flags.16?string grouped_id:flags.17?long = Message;
 
@@ -169,40 +170,58 @@ static void TGModernReadRichMessageCompat(NSInputStream *is, id<TLSerializationE
     TGModernReadObjectWithFirstSignature(is, signatureOrFlags, environment, error);
 }
 
-static void TGModernReadMessageRepliesCompat(NSInputStream *is, id<TLSerializationEnvironment> environment, __autoreleasing NSError **error)
+static NSDictionary *TGModernReadMessageRepliesCompat(NSInputStream *is, id<TLSerializationEnvironment> environment, __autoreleasing NSError **error)
 {
     int32_t signatureOrFlags = [is readInt32];
-    if (signatureOrFlags >= 0 && signatureOrFlags < 0x10000)
+    int32_t flags = 0;
+
+    if (signatureOrFlags == (int32_t)0x83d60fc2)
+        flags = [is readInt32];
+    else if (signatureOrFlags >= 0 && signatureOrFlags < 0x10000)
+        flags = signatureOrFlags;
+    else
     {
-        int32_t flags = signatureOrFlags;
-        [is readInt32];
-        [is readInt32];
-        if (flags & (1 << 1))
-        {
-            TGModernReadObjectVector(is, environment, error);
-            if (error != nil && *error != nil)
-                return;
-        }
-        if (flags & (1 << 0))
-            [is readInt64];
-        if (flags & (1 << 2))
-            [is readInt32];
-        if (flags & (1 << 3))
-            [is readInt32];
-        TGLog(@"IOS6MSG bare messageReplies flags=0x%08x", flags);
-        return;
+        TGModernReadObjectWithFirstSignature(is, signatureOrFlags, environment, error);
+        return nil;
     }
-    TGModernReadObjectWithFirstSignature(is, signatureOrFlags, environment, error);
+
+    int32_t replies = [is readInt32];
+    __unused int32_t repliesPts = [is readInt32];
+
+    if (flags & (1 << 1))
+    {
+        TGModernReadObjectVector(is, environment, error);
+        if (error != nil && *error != nil)
+            return nil;
+    }
+
+    int64_t channelId = 0;
+    int32_t maxId = 0;
+    int32_t readMaxId = 0;
+    if (flags & (1 << 0))
+        channelId = [is readInt64];
+    if (flags & (1 << 2))
+        maxId = [is readInt32];
+    if (flags & (1 << 3))
+        readMaxId = [is readInt32];
+
+    return @{
+        @"comments": @((flags & (1 << 0)) != 0),
+        @"replies": @(replies),
+        @"channelId": @(channelId),
+        @"maxId": @(maxId),
+        @"readMaxId": @(readMaxId)
+    };
 }
 
-static int32_t TGModernPeerLegacyId(TLPeer *peer)
+static int64_t TGModernPeerLegacyId(TLPeer *peer)
 {
     if ([peer isKindOfClass:[TLPeer$peerUser class]])
         return ((TLPeer$peerUser *)peer).user_id;
     if ([peer isKindOfClass:[TLPeer$peerChat class]])
-        return -((TLPeer$peerChat *)peer).chat_id;
+        return TGPeerIdFromGroupId(((TLPeer$peerChat *)peer).chat_id);
     if ([peer isKindOfClass:[TLPeer$peerChannel class]])
-        return 0;
+        return TGPeerIdFromChannelId(((TLPeer$peerChannel *)peer).channel_id);
     return 0;
 }
 
@@ -253,13 +272,20 @@ static TLPeer *TGModernReadPeerCompat(NSInputStream *is, id<TLSerializationEnvir
     }
 }
 
-static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvironment> environment, __autoreleasing NSError **error)
+static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvironment> environment, int32_t *replyToTopId, bool *forumTopic, __autoreleasing NSError **error)
 {
+    if (replyToTopId != NULL)
+        *replyToTopId = 0;
+    if (forumTopic != NULL)
+        *forumTopic = false;
+
     int32_t signature = [is readInt32];
     
-    if (signature == (int32_t)0xafbc09db || signature == (int32_t)0x1b97dd66)
+    if (signature == (int32_t)0xafbc09db || signature == (int32_t)0x1b97dd66 || signature == (int32_t)0x6917560b)
     {
         int32_t flags = [is readInt32];
+        if (forumTopic != NULL)
+            *forumTopic = (flags & (1 << 3)) != 0;
         int32_t replyToMessageId = 0;
         if (flags & (1 << 4))
             replyToMessageId = [is readInt32];
@@ -270,14 +296,18 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
         if (flags & (1 << 8))
             TGModernReadObject(is, environment, error);
         if (flags & (1 << 1))
-            [is readInt32];
+        {
+            int32_t topMessageId = [is readInt32];
+            if (replyToTopId != NULL)
+                *replyToTopId = topMessageId;
+        }
         if (flags & (1 << 6))
             [is readString];
         if (flags & (1 << 7))
             TGModernReadObjectVector(is, environment, error);
         if (flags & (1 << 10))
             [is readInt32];
-        if (signature == (int32_t)0x1b97dd66 && (flags & (1 << 11)))
+        if ((signature == (int32_t)0x1b97dd66 || signature == (int32_t)0x6917560b) && (flags & (1 << 11)))
             [is readInt32];
         if (signature == (int32_t)0x1b97dd66 && (flags & (1 << 12)))
             [is readBytes];
@@ -312,7 +342,8 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
     
     int32_t flags = [is readInt32];
     int32_t flags2 = 0;
-    bool hasModernFlags2 = signature == (int32_t)0x94345242 || signature == (int32_t)0x96fdbbe9 || signature == (int32_t)0x7600b9d3 || signature == (int32_t)0x95ef6f2b || signature == (int32_t)0x6a26cb37 || signature == (int32_t)0xd0bbd081 || signature == (int32_t)0x003e38e7 || signature == (int32_t)0xd9a7d88a || signature == (int32_t)0xd18fd1bb || signature == (int32_t)0xff86154d || signature == (int32_t)0xbb294f27 || signature == (int32_t)0x65fdf943 || signature == (int32_t)0x6a4ced37 || signature == (int32_t)0x6236ae4a || signature == (int32_t)0xd8a8d820;
+    bool hasModernFlags2 = signature == (int32_t)0x94345242 || signature == (int32_t)0x96fdbbe9 || signature == (int32_t)0x7600b9d3 || signature == (int32_t)0x95ef6f2b || signature == (int32_t)0x6a26cb37 || signature == (int32_t)0xd0bbd081 || signature == (int32_t)0x003e38e7 || signature == (int32_t)0xd9a7d88a || signature == (int32_t)0xd18fd1bb || signature == (int32_t)0xff86154d || signature == (int32_t)0xbb294f27 || signature == (int32_t)0x65fdf943 || signature == (int32_t)0x6a4ced37 || signature == (int32_t)0x6236ae4a || signature == (int32_t)0xd8a8d820 || signature == (int32_t)0x9815cec8;
+    bool isLayer181Message = signature == (int32_t)0x94345242;
     bool usesModernPeerObjects = hasModernFlags2;
     bool isLatestLongPeerMessage = signature == (int32_t)0x7600b9d3;
     if (hasModernFlags2)
@@ -328,7 +359,8 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
             TLPeer *fromPeer = TGModernReadPeerCompat(is, environment, error);
             if (error != nil && *error != nil)
                 return nil;
-            result.from_id = TGModernPeerLegacyId(fromPeer);
+            result.senderPeerId = TGModernPeerLegacyId(fromPeer);
+            result.from_id = TGPeerIdIsUser(result.senderPeerId) ? (int32_t)result.senderPeerId : 0;
         }
         else
             result.from_id = [is readInt32];
@@ -337,7 +369,7 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
     if (hasModernFlags2 && (flags & (1 << 29)))
         [is readInt32];
     
-    if (hasModernFlags2 && (flags2 & (1 << 12)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 12)))
         [is readString];
     
     result.to_id = TGModernReadPeerCompat(is, environment, error);
@@ -370,7 +402,7 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
         [is readInt64];
     }
     
-    if (hasModernFlags2 && (flags2 & (1 << 19)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 19)))
     {
         TGModernReadObject(is, environment, error);
         if (error != nil && *error != nil)
@@ -379,7 +411,18 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
     
     if (flags & (1 << 3))
     {
-        result.reply_to_msg_id = hasModernFlags2 ? TGModernReadReplyHeader(is, environment, error) : [is readInt32];
+        if (hasModernFlags2)
+        {
+            int32_t replyToTopId = 0;
+            bool forumTopic = false;
+            result.reply_to_msg_id = TGModernReadReplyHeader(is, environment, &replyToTopId, &forumTopic, error);
+            result.reply_to_top_id = replyToTopId;
+            result.forum_topic = forumTopic;
+        }
+        else
+        {
+            result.reply_to_msg_id = [is readInt32];
+        }
         if (error != nil && *error != nil)
             return nil;
     }
@@ -434,9 +477,17 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
     }
     
     if (hasModernFlags2 && (flags & (1 << 23))) {
-        TGModernReadMessageRepliesCompat(is, environment, error);
+        NSDictionary *discussion = TGModernReadMessageRepliesCompat(is, environment, error);
         if (error != nil && *error != nil)
             return nil;
+        if ([discussion isKindOfClass:[NSDictionary class]])
+        {
+            result.discussion_comments = [discussion[@"comments"] boolValue];
+            result.discussion_replies = [discussion[@"replies"] intValue];
+            result.discussion_channel_id = [discussion[@"channelId"] longLongValue];
+            result.discussion_max_id = [discussion[@"maxId"] intValue];
+            result.discussion_read_max_id = [discussion[@"readMaxId"] intValue];
+        }
     }
     
     if (flags & (1 << 15)) {
@@ -486,25 +537,25 @@ static int32_t TGModernReadReplyHeader(NSInputStream *is, id<TLSerializationEnvi
             return nil;
     }
     
-    if (hasModernFlags2 && (flags2 & (1 << 5)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 5)))
         [is readInt32];
     
-    if (hasModernFlags2 && (flags2 & (1 << 6)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 6)))
         [is readInt64];
     
-    if (hasModernFlags2 && (flags2 & (1 << 7))) {
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 7))) {
         TGModernReadSuggestedPostCompat(is, environment, error);
         if (error != nil && *error != nil)
             return nil;
     }
     
-    if (hasModernFlags2 && (flags2 & (1 << 10)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 10)))
         [is readInt32];
     
-    if (hasModernFlags2 && (flags2 & (1 << 11)))
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 11)))
         [is readString];
     
-    if (hasModernFlags2 && (flags2 & (1 << 13))) {
+    if (hasModernFlags2 && !isLayer181Message && (flags2 & (1 << 13))) {
         TGModernReadRichMessageCompat(is, environment, error);
         if (error != nil && *error != nil)
             return nil;

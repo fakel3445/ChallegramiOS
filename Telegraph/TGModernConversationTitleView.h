@@ -58,4 +58,13 @@ typedef enum {
 
 - (void)setShowStatus:(bool)showStatus showArrow:(bool)showArrow;
 
+/*
+ * Shows the custom badge granted to this peer through the badge server.
+ * Pass 0 for chats and channels, which never carry a badge.
+ */
+- (void)setUserBadgeUserId:(int64_t)userId;
+
+/* Same, with the username so badges granted by @username are found too. */
+- (void)setUserBadgeUserId:(int64_t)userId username:(NSString *)username;
+
 @end

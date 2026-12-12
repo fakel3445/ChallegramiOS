@@ -18,5 +18,6 @@
 
 @end
 
+extern const int32_t TGCallMinLayer;
 extern const int32_t TGCallMaxLayer;
 extern const int32_t TGCallLegacyMaxLayer;

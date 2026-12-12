@@ -1,4 +1,5 @@
 #import "TGChannelStateSignals.h"
+#import "TGDeletedMessageKeeper.h"
 #import "IOS6Trace.h"
 #import "IOS6NotificationProbe.h"
 #import "IOS6FeatureProbe.h"
@@ -484,7 +485,8 @@ static const int64_t TGIOS6DebugAutoSeedChannelPeerId = -8167248297LL;
                         TGLog(@"IOS6STATE channel.delete.skipOld peer=%lld count=%d pts=%d base=%d", peerId, (int)updateDeleteChannelMessages.messages.count, updateDeleteChannelMessages.pts, updatedPts);
                         continue;
                     } else if (updatedPts + updateDeleteChannelMessages.pts_count == updateDeleteChannelMessages.pts) {
-                        [deletedMessageIds addObjectsFromArray:updateDeleteChannelMessages.messages];
+                        // "Keep deleted messages": pts is still advanced, only the removal is dropped.
+                        [deletedMessageIds addObjectsFromArray:[TGDeletedMessageKeeper filterRemoteDeletedMessageIds:updateDeleteChannelMessages.messages peerId:peerId]];
                         TGLog(@"IOS6STATE channel.delete.accept peer=%lld count=%d pts=%d ptsCount=%d", peerId, (int)updateDeleteChannelMessages.messages.count, updateDeleteChannelMessages.pts, updateDeleteChannelMessages.pts_count);
                         updatedPts = updateDeleteChannelMessages.pts;
                     } else {
@@ -853,7 +855,7 @@ static const int64_t TGIOS6DebugAutoSeedChannelPeerId = -8167248297LL;
             if ([result isKindOfClass:[TLUpdates_ChannelDifference$channelDifference class]]) {
                 for (id update in ((TLUpdates_ChannelDifference$channelDifference *)result).other_updates) {
                     if ([update isKindOfClass:[TLUpdate$updateDeleteChannelMessages class]]) {
-                        [deletedMessageIds addObjectsFromArray:((TLUpdate$updateDeleteChannelMessages *)update).messages];
+                        [deletedMessageIds addObjectsFromArray:[TGDeletedMessageKeeper filterRemoteDeletedMessageIds:((TLUpdate$updateDeleteChannelMessages *)update).messages peerId:peerId]];
                     }
                 }
             } else if ([result isKindOfClass:[TLUpdates_ChannelDifference$empty class]]) {
@@ -1093,7 +1095,7 @@ static const int64_t TGIOS6DebugAutoSeedChannelPeerId = -8167248297LL;
                                 for (id update in concreteDifference.other_updates) {
                                     if ([update isKindOfClass:[TLUpdate$updateDeleteChannelMessages class]]) {
                                         TGLog(@"IOS6STATE diff.delete peer=%lld count=%d pts=%d", peerId, (int)((TLUpdate$updateDeleteChannelMessages *)update).messages.count, ((TLUpdate$updateDeleteChannelMessages *)update).pts);
-                                        [deletedMessageIds addObjectsFromArray:((TLUpdate$updateDeleteChannelMessages *)update).messages];
+                                        [deletedMessageIds addObjectsFromArray:[TGDeletedMessageKeeper filterRemoteDeletedMessageIds:((TLUpdate$updateDeleteChannelMessages *)update).messages peerId:peerId]];
                                     } else if ([update isKindOfClass:[TLUpdate$updateMessageID class]]) {
                                         hasMessageIdUpdates = true;
                                     } else if ([update isKindOfClass:[TLUpdate$updateEditChannelMessage class]]) {

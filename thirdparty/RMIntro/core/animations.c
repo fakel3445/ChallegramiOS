@@ -474,7 +474,20 @@ void on_surface_created() {
 
 
     // Free
-    vec4 free_bg_color = {246/255., 73/255., 55/255., 1};
+    /*
+     * Scene backdrops are tinted to match Resources/Tour.bundle.
+     *
+     * The GL tour builds its own geometry and never reads Tour.bundle, so the
+     * custom icons there could not change how the animation looks. Instead the
+     * four scene backgrounds now take their hue from the dominant colour of the
+     * corresponding bundle icon, keeping the original relative luminance so the
+     * white foreground shapes (ribbons, infinity, door, cloud) stay readable and
+     * the transitions keep their contrast.
+     *
+     * free_bg (ribbons) <- TourIcon5, the lime gift icon (#D4E801), matched to
+     * the original lum 0.43.
+     */
+    vec4 free_bg_color = {109/255., 119/255., 1/255., 1};
     free_bg = create_rectangle(CSizeMake(160*2, 160*2), free_bg_color);
 
     free_knot1 = create_textured_rectangle(CSizeMake(138/3, 138/3), free_knot_up_texture);
@@ -534,7 +547,9 @@ void on_surface_created() {
     // Powerful
     infinity = create_infinity(11.7, .0, 32, white_color);
 
-    vec4 powerful_bg_color = {47/255., 90/255., 131/255., 1};
+    /* powerful_bg (infinity) <- TourIcon2, the green infinity icon (#00905C),
+     * matched to the original lum 0.33. */
+    vec4 powerful_bg_color = {0/255., 110/255., 70/255., 1};
     powerful_bg = create_rectangle(CSizeMake(200, 200), powerful_bg_color);
     powerful_mask = create_textured_rectangle(CSizeMake(200, 200), powerful_mask_texture);
 
@@ -555,7 +570,9 @@ void on_surface_created() {
     // Private
     privateLayer = default_layer_params();
 
-    vec4 private_bg_color = {200/255., 207/255., 212/255., 1};
+    /* private_bg (door) <- TourIcon3, the metal safe icon (#C2C7CC), matched to
+     * the original lum 0.81. */
+    vec4 private_bg_color = {201/255., 207/255., 212/255., 1};
     private_bg = create_rectangle(CSizeMake(240, 240), private_bg_color);
 
     private_door = create_textured_rectangle(CSizeMake(408/3, 408/3), private_door_texture);
@@ -575,7 +592,9 @@ void on_surface_created() {
     cloud_cover = create_rectangle(CSizeMake(240, 100), white_color);
     cloud_cover.params.anchor.y = -50;
 
-    vec4 cloud_color = {42/255., 180/255., 247/255., 1};
+    /* cloud_bg <- TourIcon4, the mint cloud icon (#00F7B6), matched to the
+     * original lum 0.61. */
+    vec4 cloud_color = {0/255., 202/255., 149/255., 1};
     cloud_bg = create_rectangle(CSizeMake(160*2, 160*2), cloud_color);
 
 

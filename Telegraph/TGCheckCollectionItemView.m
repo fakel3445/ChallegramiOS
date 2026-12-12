@@ -2,6 +2,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGCheckCollectionItemView ()
@@ -27,7 +29,9 @@
         _label.textAlignment = NSTextAlignmentLeft;
         _label.textColor = [UIColor blackColor];
         _label.backgroundColor = [UIColor clearColor];
-        _label.font = TGSystemFontOfSize(17);
+        _label.font = self.ios6Style ? TGBoldSystemFontOfSize(17) : TGSystemFontOfSize(17);
+        if (self.ios6Style)
+            _label.highlightedTextColor = [UIColor whiteColor];
         [self addSubview:_label];
         
         _checkView = [[UIImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 14.0f, 11.0f)];
@@ -40,7 +44,7 @@
 {
     [super setPresentation:presentation];
     
-    _label.textColor = presentation.pallete.collectionMenuTextColor;
+    _label.textColor = self.ios6Style ? TGIOS6ThemeGroupedCellTextColor() : presentation.pallete.collectionMenuTextColor;
     _checkView.image = presentation.images.collectionMenuCheckImage;
 }
 

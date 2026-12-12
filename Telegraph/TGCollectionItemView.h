@@ -31,7 +31,29 @@ typedef enum {
 
 @property (nonatomic) bool ignoreSeparatorInset;
 
+/*
+ * True when the classic iOS 6 chrome is on. Item views read this to pick the
+ * legacy grouped-table typography (bold captions, blue value labels, embossed
+ * section headers) instead of the modern flat one.
+ *
+ * Sampled once in -initWithFrame:, because switching the chrome recreates the
+ * presentation and therefore every cell.
+ */
+@property (nonatomic, readonly) bool ios6Style;
+
+/*
+ * In the iOS 6 chrome this reports the raw safe area inset widened by the
+ * grouped block margin, so item views that lay out relative to it end up inside
+ * the rounded block without having to know about it.
+ */
 @property (nonatomic) UIEdgeInsets safeAreaInset;
+
+/*
+ * The unwidened inset, for the few item views that place their own full-width
+ * content (the appearance preview) and therefore need the block geometry rather
+ * than the content geometry.
+ */
+@property (nonatomic, readonly) UIEdgeInsets rawSafeAreaInset;
 @property (nonatomic) CGFloat separatorInset;
 @property (nonatomic) UIEdgeInsets selectionInsets;
 

@@ -36,3 +36,11 @@
 - (instancetype)initWithSummary:(NSString *)summary chosenReaction:(NSString *)chosenReaction;
 
 @end
+
+@interface TGMessageForumTopicContentProperty : NSObject <PSCoding>
+
+@property (nonatomic, readonly) int32_t topicId;
+
+- (instancetype)initWithTopicId:(int32_t)topicId;
+
+@end

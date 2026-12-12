@@ -28,6 +28,8 @@ typedef enum {
     TGConnectionStateTimedOut
 } TGConnectionState;
 
+@class TGViewController;
+
 @interface TGProxySignals : NSObject
 
 + (SSignal *)currentSignal;
@@ -44,5 +46,10 @@ typedef enum {
 + (NSArray *)loadStoredProxies;
 
 + (void)saveProxy:(TGProxyItem *)proxy;
+
++ (void)set2xProxyEnabled:(bool)enabled;
++ (bool)is2xProxyEnabled;
++ (void)showServerSelectionFromController:(TGViewController *)parentController completion:(void (^)(NSString *selectedServer))completion;
++ (NSArray *)available2xProxyServers;
 
 @end

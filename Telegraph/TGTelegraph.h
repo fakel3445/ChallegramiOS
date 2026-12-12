@@ -112,6 +112,7 @@
 
 @class TGTelegraph;
 extern TGTelegraph *TGTelegraphInstance;
+extern NSString *const TGAuthorizationReadyNotification;
 
 @interface TGTelegraph : AFHTTPClient <ASWatcher>
 
@@ -189,6 +190,16 @@ extern TGTelegraph *TGTelegraphInstance;
 - (NSObject *)doSendPhoneCall:(NSString *)phoneNumber phoneHash:(NSString *)phoneHash requestBuilder:(TGSendCodeRequestBuilder *)requestBuilder;
 - (NSObject *)doSignUp:(NSString *)phoneNumber phoneHash:(NSString *)phoneHash phoneCode:(NSString *)phoneCode firstName:(NSString *)firstName lastName:(NSString *)lastName requestBuilder:(TGSignUpRequestBuilder *)requestBuilder;
 - (NSObject *)doSignIn:(NSString *)phoneNumber phoneHash:(NSString *)phoneHash phoneCode:(NSString *)phoneCode requestBuilder:(TGSignInRequestBuilder *)requestBuilder;
+
+/*
+ * QR-code login. exportLoginToken produces the token encoded into the QR shown
+ * on this device; importLoginToken finishes a sign-in that the server asked to
+ * migrate to another datacenter. The completion result is the parsed
+ * auth.LoginToken (an NSDictionary keyed by "loginTokenKind", see
+ * TLMetaClassStore). Phone-number login is unaffected.
+ */
+- (NSObject *)doExportLoginTokenWithCompletion:(void (^)(id result, id error))completion;
+- (NSObject *)doImportLoginToken:(NSData *)token datacenterId:(int)datacenterId completion:(void (^)(id result, id error))completion;
 - (void)processEncryptedPasscode;
 - (void)processAuthorizedWithUserId:(int)uid clientIsActivated:(bool)clientIsActivated;
 - (void)processUnauthorized;
@@ -232,6 +243,7 @@ extern TGTelegraph *TGTelegraphInstance;
 - (NSObject *)doConversationSendMultiMedia:(int64_t)conversationId accessHash:(int64_t)accessHash multiMedia:(NSArray *)multiMedia replyMessageId:(int32_t)replyMessageId postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers groupedId:(int64_t)groupedId actors:(NSArray *)actors;
 - (NSObject *)doConversationBotContextResult:(int64_t)conversationId accessHash:(int64_t)accessHash botContextResult:(TGBotContextResultAttachment *)botContextResult tmpId:(int64_t)tmpId replyMessageId:(int32_t)replyMessageId postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers actor:(TGModernSendCommonMessageActor *)actor;
 - (NSObject *)doConversationForwardMessage:(int64_t)conversationId accessHash:(int64_t)accessHash messageId:(int)messageId fromPeer:(int64_t)fromPeer fromPeerAccessHash:(int64_t)fromPeerAccessHash postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers tmpId:(int64_t)tmpId actor:(TGModernSendCommonMessageActor *)actor;
+- (NSObject *)doConversationForwardMessage:(int64_t)conversationId accessHash:(int64_t)accessHash messageId:(int)messageId fromPeer:(int64_t)fromPeer fromPeerAccessHash:(int64_t)fromPeerAccessHash topMessageId:(int32_t)topMessageId postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers tmpId:(int64_t)tmpId actor:(TGModernSendCommonMessageActor *)actor;
 - (NSObject *)doConversationReadHistory:(int64_t)conversationId accessHash:(int64_t)accessHash maxMid:(int)maxMid offset:(int)offset actor:(TGSynchronizeActionQueueActor *)actor;
 - (NSObject *)doReportDelivery:(int)maxMid actor:(TGReportDeliveryActor *)actor;
 - (NSObject *)doReportConversationActivity:(int64_t)conversationId accessHash:(int64_t)accessHash activity:(id)activity actor:(TGConversationActivityRequestBuilder *)actor;

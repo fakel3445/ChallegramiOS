@@ -20,6 +20,7 @@
 #import "IOS6NotificationProbe.h"
 #import "TGApplyUpdatesActor.h"
 #import "TGPresentation.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 @implementation NSArray (TGIOS6FirstObject)
 
@@ -279,9 +280,11 @@ static bool TGClassicIOS6NativeNavigationImageName(NSString *name)
 
 static UIImage *TGClassicIOS6OriginalImageNamed(NSString *name)
 {
-    if (![[NSUserDefaults standardUserDefaults] boolForKey:@"TGClassicIOS6Style"] || name.length == 0 || TGClassicIOS6NativeNavigationImageName(name))
+    if (!TGIOS6ThemeEnabled() || name.length == 0 || TGClassicIOS6NativeNavigationImageName(name))
         return nil;
 
+    // The cache is keyed by the active theme variant as well, so switching
+    // between Classic and FlowGram artwork cannot serve stale bitmaps.
     static NSMutableDictionary *imageCache = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -289,36 +292,31 @@ static UIImage *TGClassicIOS6OriginalImageNamed(NSString *name)
         imageCache = [[NSMutableDictionary alloc] init];
     });
 
-    NSString *component = [name lastPathComponent];
-    NSString *extension = component.pathExtension.length == 0 ? @"png" : component.pathExtension;
-    NSString *stem = [component stringByDeletingPathExtension];
-    bool hasExplicitScale = [stem rangeOfString:@"@2x"].location != NSNotFound || [stem rangeOfString:@"@3x"].location != NSNotFound;
-    NSString *resourceName = hasExplicitScale ? stem : ([UIScreen mainScreen].scale > 1.5f ? [stem stringByAppendingFormat:@"%c2x", 64] : stem);
-    NSString *path = [[NSBundle mainBundle] pathForResource:resourceName ofType:extension inDirectory:@"ClassicIOS6"];
-    if (path.length == 0 && !hasExplicitScale)
+    NSString *cacheKey = [NSString stringWithFormat:@"%d:%@", (int)TGIOS6ThemeCurrentVariant(), name];
+
+    UIImage *image = nil;
+    @synchronized (imageCache)
     {
-        resourceName = [stem stringByAppendingFormat:@"%c2x", 64];
-        path = [[NSBundle mainBundle] pathForResource:resourceName ofType:extension inDirectory:@"ClassicIOS6"];
+        image = imageCache[cacheKey];
     }
-    if (path.length == 0)
+    if (image != nil)
+        return image;
+
+    image = TGIOS6ThemeImageNamed(name);
+    if (image == nil)
         return nil;
 
-    UIImage *image = imageCache[path];
-    if (image == nil)
+    @synchronized (imageCache)
     {
-        image = [UIImage imageWithContentsOfFile:path];
-        if (image != nil && [resourceName rangeOfString:@"@2x"].location != NSNotFound && image.CGImage != NULL)
-            image = [UIImage imageWithCGImage:image.CGImage scale:2.0f orientation:UIImageOrientationUp];
-        if (image != nil)
-            imageCache[path] = image;
+        imageCache[cacheKey] = image;
     }
     return image;
 }
 
-@interface UIImage (RedGramClassicIOS6Resources)
+@interface UIImage (FlowGramClassicIOS6Resources)
 
 @end
-@implementation UIImage (RedGramClassicIOS6Resources)
+@implementation UIImage (FlowGramClassicIOS6Resources)
 
 + (void)load
 {
@@ -326,15 +324,15 @@ static UIImage *TGClassicIOS6OriginalImageNamed(NSString *name)
     dispatch_once(&onceToken, ^
     {
         Method original = class_getClassMethod(self, @selector(imageNamed:));
-        Method replacement = class_getClassMethod(self, @selector(RedGram_classicIOS6ImageNamed:));
+        Method replacement = class_getClassMethod(self, @selector(flowgram_classicIOS6ImageNamed:));
         method_exchangeImplementations(original, replacement);
     });
 }
 
-+ (UIImage *)RedGram_classicIOS6ImageNamed:(NSString *)name
++ (UIImage *)flowgram_classicIOS6ImageNamed:(NSString *)name
 {
     UIImage *classicImage = TGClassicIOS6OriginalImageNamed(name);
-    return classicImage != nil ? classicImage : [self RedGram_classicIOS6ImageNamed:name];
+    return classicImage != nil ? classicImage : [self flowgram_classicIOS6ImageNamed:name];
 }
 
 @end
@@ -787,6 +785,9 @@ static NSUserDefaults *TGAppDelegateUserDefaultsCompat()
         if ([bundleIdentifier isEqualToString:@"com.example.RedGram"]) {
             rootController = [[TGLoginPhoneController alloc] init];
         } else {
+            // The regular tour. It now shows the custom Tour.bundle artwork and
+            // carries the "Продолжить по QR" button itself, see
+            // RMIntroViewController.
             rootController = [[RMIntroViewController alloc] init];
         }
         
@@ -947,6 +948,15 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
     TGIOS6InstallCrashReporter();
     if (TGIOS6ShouldExitForRemoteMinimumVersion())
         _exit(0);
+    
+    // Stability improvements for old devices - memory warning handler
+    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidReceiveMemoryWarningNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+        [[TGRemoteImageView sharedCache] clearCache:TGCacheBoth];
+        [TGDatabaseInstance() clearCachedMedia];
+        [[NSFileManager defaultManager] removeItemAtPath:[[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"video"] error:nil];
+        [[NSFileManager defaultManager] removeItemAtPath:[[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"files"] error:nil];
+        [[NSFileManager defaultManager] removeItemAtPath:[[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"sticker-cache"] error:nil];
+    }];
     
     //PGTick;
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 90000
@@ -2563,7 +2573,10 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
         [self ios6CancelVoipHealthCheck];
         [TGDatabaseInstance() ios6FlushDeferredBackgroundUpdates];
     }
-
+    
+    // Stability: ensure networking is resumed
+    [[TGTelegramNetworking instance] resume];
+    
     [self hideBlurredContentIfNeeded];
     
     [_isActive set:[SSignal single:@true]];
@@ -2613,6 +2626,10 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
 {
     if ([[UIDevice currentDevice].systemVersion intValue] <= 6)
         IOS6NotificationProbe(@"LIFECYCLE", @"will_terminate");
+    
+    // Stability: save critical data on termination
+    [[NSUserDefaults standardUserDefaults] synchronize];
+    [[TGRemoteImageView sharedCache] clearCache:TGCacheBoth];
     TGLogSynchronize();
 }
 
@@ -3086,7 +3103,11 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
     if ((value = [userDefaults objectForKey:@"autoPlayAnimations"]) != nil)
         _autoPlayAnimations = [value boolValue];
     else
-        _autoPlayAnimations = cpuCoreCount() > 1;
+        // Gifs are expected to start by themselves. The old default of
+        // cpuCoreCount() > 1 disabled autoplay on single-core devices, which is
+        // exactly the hardware this fork targets; it stays switchable in
+        // Settings > Chat Settings.
+        _autoPlayAnimations = true;
     
     if ((value = [userDefaults objectForKey:@"alwaysShowStickersMode"]) != nil)
         _alwaysShowStickersMode = [value intValue];

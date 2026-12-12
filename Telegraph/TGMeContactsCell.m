@@ -4,6 +4,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGLetteredAvatarView.h"
 
+#import "TGPresentation.h"
+
 @interface TGMeContactsCell () {
     TGLetteredAvatarView *_avatarView;
     UILabel *_nameLabel;
@@ -56,7 +58,7 @@
     });
     
     if (user.photoUrlSmall.length != 0) {
-        [_avatarView loadImage:user.photoUrlSmall filter:@"circle:60x60" placeholder:placeholder];
+        [_avatarView loadImage:user.photoUrlSmall filter:(@"circle:60x60") placeholder:placeholder];
     } else {
         [_avatarView loadUserPlaceholderWithSize:size uid:user.uid firstName:user.firstName lastName:user.lastName placeholder:placeholder];
     }

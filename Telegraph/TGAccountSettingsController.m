@@ -13,6 +13,7 @@
 
 #import "TGNotificationSettingsController.h"
 #import "TGChatSettingsController.h"
+#import "TGFlowGramSettingsController.h"
 #import "TGPrivacySettingsController.h"
 
 #import "TGAccountInfoCollectionItem.h"
@@ -36,6 +37,8 @@
 
 #import "TGAppDelegate.h"
 #import "TGInterfaceManager.h"
+
+#import "TGPresentation.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGModernGalleryController.h"
 #import "TGProfileUserAvatarGalleryModel.h"
@@ -105,13 +108,11 @@
     TGDisclosureActionCollectionItem *_notificationsItem;
     TGDisclosureActionCollectionItem *_privacySettingsItem;
     TGDisclosureActionCollectionItem *_chatSettingsItem;
+    TGDisclosureActionCollectionItem *_flowGramSettingsItem;
     TGDisclosureActionCollectionItem *_callSettingsItem;
     TGDisclosureActionCollectionItem *_savedMessagesItem;
     TGDisclosureActionCollectionItem *_stickerSettingsItem;
     TGDisclosureActionCollectionItem *_clearChatListCacheItem;
-    TGDisclosureActionCollectionItem *_supportItem;
-    TGDisclosureActionCollectionItem *_faqItem;
-    TGDisclosureActionCollectionItem *_donateItem;
     TGDisclosureActionCollectionItem *_autorsItem;
     
     TGCollectionMenuSection *_otherSection;
@@ -168,13 +169,15 @@
         [settingsItems addObject:(_notificationsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.NotificationsAndSounds") action:@selector(notificationsAndSoundsPressed)])];
         [settingsItems addObject:(_privacySettingsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.PrivacySettings") action:@selector(privacySettingsPressed)])];
         [settingsItems addObject:(_chatSettingsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.ChatSettings") action:@selector(chatSettingsPressed)])];
+        // Everything specific to this fork lives on its own screen.
+        [settingsItems addObject:(_flowGramSettingsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"FlowGram.Title") action:@selector(flowGramSettingsPressed)])];
         [settingsItems addObject:_wallpapersItem];
         [settingsItems addObject:_languageItem];
         
         NSMutableArray *shortcutItems = [[NSMutableArray alloc] init];
         [shortcutItems addObject:(_savedMessagesItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.SavedMessages") action:@selector(savedMessagesPressed)])];
         [shortcutItems addObject:(_stickerSettingsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"ChatSettings.Stickers") action:@selector(stickerSettingsPressed)])];
-        [shortcutItems addObject:(_clearChatListCacheItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:@"Clear Chat Cache" action:@selector(clearChatListCachePressed)])];
+        [shortcutItems addObject:(_clearChatListCacheItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.ClearChatCache") action:@selector(clearChatListCachePressed)])];
         
         _shortcutSection = [[TGCollectionMenuSection alloc] initWithItems:shortcutItems];
         [self.menuSections addSection:_shortcutSection];
@@ -243,22 +246,10 @@
                                                  [strongSelf.menuSections commitRecordedChanges:strongSelf.collectionView];
                                              }]];
         
-        _supportItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.Support") action:@selector(supportPressed)];
-        _supportItem.deselectAutomatically = true;
-        
-        _faqItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.FAQ") action:@selector(faqPressed)];
-        _faqItem.deselectAutomatically = true;
-        
-        _donateItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.Donate") action:@selector(donatePressed)];
-        _donateItem.deselectAutomatically = true;
-        
         _autorsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.Autors") action:@selector(autorsPressed)];
         _autorsItem.deselectAutomatically = true;
         
         TGCollectionMenuSection *infoSection = [[TGCollectionMenuSection alloc] initWithItems:@[
-                                                _supportItem,
-                                                _faqItem,
-                                                _donateItem,
                                                 _autorsItem
                                                 ]];
         [self.menuSections addSection:infoSection];
@@ -287,27 +278,29 @@
     [_progressWindow dismiss:true];
 }
 
+- (void)copyPhoneNumber:(id)__unused sender
+{
+    TGUser *user = [TGDatabaseInstance() loadUser:_uid];
+    if (user.phoneNumber.length == 0)
+        return;
+    
+    [[UIPasteboard generalPasteboard] setString:user.phoneNumber];
+}
+
+- (void)copyUsername:(id)__unused sender
+{
+    TGUser *user = [TGDatabaseInstance() loadUser:_uid];
+    if (user.userName.length == 0)
+        return;
+    
+    [[UIPasteboard generalPasteboard] setString:user.userName];
+}
+
 - (void)loadView
 {
     [super loadView];
     
-    _proxyItem.icon = TGImageNamed(@"SettingsProxyIcon.png");
-    _savedMessagesItem.icon = TGImageNamed(@"SettingsSavedMessagesIcon.png");
-    _clearChatListCacheItem.icon = TGImageNamed(@"SettingsDataIcon.png");
-    _notificationsItem.icon = TGImageNamed(@"SettingsNotificationsIcon.png");
-    _privacySettingsItem.icon = TGImageNamed(@"SettingsPrivacyIcon.png");
-    _chatSettingsItem.icon = TGImageNamed(@"SettingsDataIcon.png");
-    _wallpapersItem.icon = TGImageNamed(@"SettingsWallpaperIcon.png");
-    _stickerSettingsItem.icon = TGImageNamed(@"SettingsStickersIcon.png");
-    _languageItem.icon = TGImageNamed(@"SettingsLanguageIcon.png");
-    _passportItem.icon = TGImageNamed(@"SettingsPassportIcon.png");
-    _watchItem.icon = TGImageNamed(@"SettingsWatchIcon.png");
-    _supportItem.icon = TGImageNamed(@"SettingsSupportIcon.png");
-    _faqItem.icon = TGImageNamed(@"SettingsFaqIcon.png");
-    _donateItem.icon = TGImageNamed(@"SettingsDonaeIcon.png");
-    _autorsItem.icon = TGImageNamed(@"SettingsDonateIcon.png");
-    if (_callSettingsItem != nil)
-        _callSettingsItem.icon = TGImageNamed(@"SettingsCallsIcon.png");
+    [self updateItemIcons];
     
     _editing = false;
     
@@ -586,7 +579,7 @@
     TGUser *user = [TGDatabaseInstance() loadUser:_uid];
     [self updateSuggestedSetProfilePhoto:false setUsername:user.userName.length == 0];
     
-    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:64x64"];
+    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:64x64")];
     UIImage *avatarImage = filter(image);
     
     [_profileDataItem setUpdatingAvatar:avatarImage hasUpdatingAvatar:true];
@@ -732,6 +725,48 @@
     [self.navigationController pushViewController:[[TGPrivacySettingsController alloc] init] animated:true];
 }
 
+/*
+ * (Re)applies the row icons.
+ *
+ * The iOS 6 themes swap artwork through the UIImage imageNamed: swizzle, which
+ * resolves against the variant that is active at the moment of the call, so the
+ * icons have to be fetched again whenever the theme changes rather than once in
+ * -loadView.
+ */
+- (void)updateItemIcons
+{
+    _proxyItem.icon = TGImageNamed(@"SettingsProxyIcon.png");
+    _savedMessagesItem.icon = TGImageNamed(@"SettingsSavedMessagesIcon.png");
+    _clearChatListCacheItem.icon = TGImageNamed(@"SettingsDataIcon.png");
+    _notificationsItem.icon = TGImageNamed(@"SettingsNotificationsIcon.png");
+    _privacySettingsItem.icon = TGImageNamed(@"SettingsPrivacyIcon.png");
+    _chatSettingsItem.icon = TGImageNamed(@"SettingsDataIcon.png");
+    _flowGramSettingsItem.icon = TGImageNamed(@"SettingsStickersIcon.png");
+    _wallpapersItem.icon = TGImageNamed(@"SettingsWallpaperIcon.png");
+    _stickerSettingsItem.icon = TGImageNamed(@"SettingsStickersIcon.png");
+    _languageItem.icon = TGImageNamed(@"SettingsLanguageIcon.png");
+    _passportItem.icon = TGImageNamed(@"SettingsPassportIcon.png");
+    _watchItem.icon = TGImageNamed(@"SettingsWatchIcon.png");
+    _autorsItem.icon = TGImageNamed(@"SettingsDonateIcon.png");
+    if (_callSettingsItem != nil)
+        _callSettingsItem.icon = TGImageNamed(@"SettingsCallsIcon.png");
+}
+
+- (void)setPresentation:(TGPresentation *)presentation
+{
+    [super setPresentation:presentation];
+
+    // Only meaningful once the items exist, i.e. after -loadView.
+    if (_proxyItem != nil)
+        [self updateItemIcons];
+}
+
+- (void)flowGramSettingsPressed
+{
+    TGFlowGramSettingsController *controller = [[TGFlowGramSettingsController alloc] init];
+    [self.navigationController pushViewController:controller animated:true];
+}
+
 - (void)chatSettingsPressed
 {
     [self.navigationController pushViewController:[[TGChatSettingsController alloc] init] animated:true];
@@ -774,46 +809,10 @@
     [self.navigationController pushViewController:[[TGSettingsController alloc] init] animated:true];
 }
 
-- (void)supportPressed
-{
-    TGCustomAlertView *alertView = [TGCustomAlertView presentAlertWithTitle:nil message:TGLocalized(@"Settings.FAQ_Intro") cancelButtonTitle:TGLocalized(@"Settings.FAQ_Button") okButtonTitle:TGLocalized(@"Common.OK") completionBlock:^(bool okButtonPressed)
-                                    {
-                                        if (okButtonPressed)
-                                        {
-                                            //NSData *data = [TGDatabaseInstance() customProperty:@"supportAccountUid"];
-                                            //if (data.length != 4)
-                                            {
-                                                _progressWindow = [[TGProgressWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-                                                [_progressWindow show:true];
-                                                
-                                                [ActionStageInstance() requestActor:@"/tg/support/preferredPeer" options:nil flags:0 watcher:self];
-                                            }
-                                            /*else
-                                             {
-                                             int32_t uid = 0;
-                                             [data getBytes:&uid];
-                                             [[TGInterfaceManager instance] navigateToConversationWithId:uid conversation:nil performActions:nil atMessage:nil clearStack:true openKeyboard:true animated:true];
-                                             }*/
-                                        }
-                                        else
-                                        {
-                                            [self faqPressed];
-                                        }
-                                    }];
-    alertView.noActionOnDimTap = true;
-}
-
-- (void)faqPressed
-{
-    [TGAppDelegateInstance handleOpenInstantView:TGLocalized(@"Settings.FAQ_URL") disableActions:false];
-}
-
-
-
 - (void)autorsPressed
 {
     static NSString *const AutorsURL = @"https://t.me/redgramios6";
-    [TGCustomAlertView presentAlertWithTitle:TGLocalized(@"Settings.Autors") message:TGLocalized(@"Settings.AutorsInfo") cancelButtonTitle:TGLocalized(@"Common.Cancel") okButtonTitle:TGLocalized(@"Settings.AutorsButton") completionBlock:^(bool okButtonPressed)
+    [TGCustomAlertView presentAlertWithTitle:TGLocalized(@"Settings.Autors") message:[[NSString alloc] initWithFormat:@"%@\n\nSPONSOR: @RealPetuh", TGLocalized(@"Settings.AutorsInfo")] cancelButtonTitle:TGLocalized(@"Common.Cancel") okButtonTitle:TGLocalized(@"Settings.AutorsButton") completionBlock:^(bool okButtonPressed)
      {
          if (okButtonPressed)
              [[UIApplication sharedApplication] openURL:[NSURL URLWithString:AutorsURL]];
@@ -823,16 +822,6 @@
 
 
 
-
-- (void)donatePressed
-{
-    static NSString *const RedGramDonationURL = @"https://t.me/svcayon4ik";
-    [TGCustomAlertView presentAlertWithTitle:TGLocalized(@"Settings.Donate") message:TGLocalized(@"Settings.DonateInfo") cancelButtonTitle:TGLocalized(@"Common.Cancel") okButtonTitle:TGLocalized(@"Settings.DonateButton") completionBlock:^(bool okButtonPressed)
-     {
-         if (okButtonPressed)
-             [[UIApplication sharedApplication] openURL:[NSURL URLWithString:RedGramDonationURL]];
-     }];
-}
 
 #pragma mark -
 
@@ -1088,7 +1077,7 @@
     [self setRightBarButtonItem:[[UIBarButtonItem alloc] initWithTitle:TGLocalized(@"Common.Edit") style:UIBarButtonItemStylePlain target:self action:@selector(editButtonPressed)] animated:false];
     
     _savedMessagesItem.title = TGLocalized(@"Settings.SavedMessages");
-    _clearChatListCacheItem.title = @"Clear Chat Cache";
+    _clearChatListCacheItem.title = TGLocalized(@"Settings.ClearChatCache");
     _notificationsItem.title = TGLocalized(@"Settings.NotificationsAndSounds");
     _privacySettingsItem.title = TGLocalized(@"Settings.PrivacySettings");
     _chatSettingsItem.title = TGLocalized(@"Settings.ChatSettings");
@@ -1098,10 +1087,7 @@
     _setProfilePhotoItem.title = TGLocalized(@"Settings.SetProfilePhoto");
     _setUsernameItem.title = TGLocalized(@"Settings.SetUsername");
     _wallpapersItem.title = TGLocalized(@"Settings.Appearance");
-    _supportItem.title = TGLocalized(@"Settings.Support");
     _callSettingsItem.title = TGLocalized(@"CallSettings.RecentCalls");
-    
-    _faqItem.title = TGLocalized(@"Settings.FAQ");
     
     _languageItem.title = TGLocalized(@"Settings.AppLanguage");
     _languageItem.variant = TGLocalized(@"Localization.LanguageName");

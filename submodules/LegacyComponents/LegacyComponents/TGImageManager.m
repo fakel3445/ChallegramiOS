@@ -49,6 +49,25 @@ static UIImage *forceImageDecoding(UIImage *image)
     return result;
 }
 
+static void forceImageDecodingAsync(UIImage *image, void (^completion)(UIImage *))
+{
+    if (image == nil || CGSizeEqualToSize(image.size, CGSizeZero)) {
+        if (completion) completion(nil);
+        return;
+    }
+    
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        UIGraphicsBeginImageContextWithOptions(image.size, true, image.scale);
+        [image drawAtPoint:CGPointZero blendMode:kCGBlendModeCopy alpha:1.0f];
+        UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
+        UIGraphicsEndImageContext();
+        
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (completion) completion(result);
+        });
+    });
+}
+
 - (UIImage *)loadImageSyncWithUri:(NSString *)uri canWait:(bool)canWait decode:(bool)decode acceptPartialData:(bool)acceptPartialData asyncTaskId:(__autoreleasing id *)asyncTaskId progress:(void (^)(float))progress partialCompletion:(void (^)(UIImage *))partialCompletion completion:(void (^)(UIImage *))completion
 {
     TGDataResource *imageData = [self loadDataSyncWithUri:uri canWait:canWait acceptPartialData:acceptPartialData asyncTaskId:asyncTaskId progress:progress partialCompletion:^(TGDataResource *resource)
@@ -138,20 +157,20 @@ static UIImage *forceImageDecoding(UIImage *image)
             UIImage *image = [resource image];
             if (image != nil)
             {
-                if (decode && ![resource isImageDecoded])
-                    image = forceImageDecoding(image);
-                
-                if (partialCompletion != nil)
+                if (decode && ![resource isImageDecoded] && partialCompletion != nil)
+                {
+                    forceImageDecodingAsync(image, partialCompletion);
+                }
+                else if (partialCompletion != nil)
                     partialCompletion(image);
             }
             else
             {
                 NSData *data = [resource data];
                 UIImage *dataImage = [[UIImage alloc] initWithData:data];
-                if (dataImage != nil && decode)
-                    dataImage = forceImageDecoding(dataImage);
-                
-                if (partialCompletion != nil)
+                if (dataImage != nil && decode && partialCompletion != nil)
+                    forceImageDecodingAsync(dataImage, partialCompletion);
+                else if (partialCompletion != nil)
                     partialCompletion(dataImage);
             }
         }
@@ -162,20 +181,20 @@ static UIImage *forceImageDecoding(UIImage *image)
             UIImage *image = [resource image];
             if (image != nil)
             {
-                if (decode && ![resource isImageDecoded])
-                    image = forceImageDecoding(image);
-                
-                if (completion != nil)
+                if (decode && ![resource isImageDecoded] && completion != nil)
+                {
+                    forceImageDecodingAsync(image, completion);
+                }
+                else if (completion != nil)
                     completion(image);
             }
             else
             {
                 NSData *data = [resource data];
                 UIImage *dataImage = [[UIImage alloc] initWithData:data];
-                if (dataImage != nil && decode)
-                    dataImage = forceImageDecoding(dataImage);
-                
-                if (completion != nil)
+                if (dataImage != nil && decode && completion != nil)
+                    forceImageDecodingAsync(dataImage, completion);
+                else if (completion != nil)
                     completion(dataImage);
             }
         }

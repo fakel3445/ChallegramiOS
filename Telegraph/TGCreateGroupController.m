@@ -10,6 +10,8 @@
 #import "TGInterfaceManager.h"
 #import "TGAppDelegate.h"
 
+#import "TGPresentation.h"
+
 #import "TGGroupInfoCollectionItem.h"
 #import "TGGroupInfoUserCollectionItem.h"
 #import "TGHeaderCollectionItem.h"
@@ -514,7 +516,7 @@
     if (imageData == nil)
         return;
     
-    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:64x64"];
+    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:64x64")];
     UIImage *avatarImage = filter(image);
     
     [_groupInfoItem setStaticAvatar:avatarImage];

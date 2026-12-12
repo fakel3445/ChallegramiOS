@@ -148,11 +148,11 @@
             if (animateState)
             {
                 UIImage *currentImage = [_avatarView currentImage];
-                [_avatarView loadImage:photoUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
+                [_avatarView loadImage:photoUrlSmall filter:@"circle:45x45" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
             }
             else
             {
-                [_avatarView loadImage:photoUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                [_avatarView loadImage:photoUrlSmall filter:@"circle:45x45" placeholder:placeholder];
             }
         }
     }

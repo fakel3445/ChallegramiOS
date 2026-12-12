@@ -34,11 +34,14 @@
 {
     bool _editing;
     UIView *_contentViewForBinding;
+    CGFloat _contentAlpha;
 }
 
 @end
 
 @implementation TGModernCollectionCell
+
+@synthesize contentAlpha = _contentAlpha;
 
 static bool IOS6KeepTallMessageCellVisible(CGRect frame)
 {
@@ -61,8 +64,16 @@ static bool IOS6KeepTallMessageCellVisible(CGRect frame)
         _contentViewForBinding = [[UIView alloc] initWithFrame:(CGRect){CGPointZero, frame.size}];
         _contentViewForBinding.transform = CGAffineTransformMakeRotation((float)M_PI);
         [self addSubview:_contentViewForBinding];
+        
+        _contentAlpha = 1.0f;
     }
     return self;
+}
+
+- (void)setContentAlpha:(CGFloat)contentAlpha
+{
+    _contentAlpha = contentAlpha;
+    _contentViewForBinding.alpha = contentAlpha;
 }
 
 - (void)relativeBoundsUpdated:(CGRect)bounds
@@ -105,7 +116,9 @@ static bool IOS6KeepTallMessageCellVisible(CGRect frame)
         self.contentView.hidden = false;
         self.contentView.alpha = 1.0f;
         _contentViewForBinding.hidden = false;
-        _contentViewForBinding.alpha = 1.0f;
+        // Restores the requested content opacity, not a fixed 1.0: a message
+        // kept after a remote deletion is deliberately semi-transparent.
+        _contentViewForBinding.alpha = _contentAlpha;
         [CATransaction commit];
     }
 }
@@ -135,7 +148,7 @@ static bool IOS6KeepTallMessageCellVisible(CGRect frame)
         self.contentView.hidden = false;
         self.contentView.alpha = 1.0f;
         _contentViewForBinding.hidden = false;
-        _contentViewForBinding.alpha = 1.0f;
+        _contentViewForBinding.alpha = _contentAlpha;
         [CATransaction commit];
     }
     

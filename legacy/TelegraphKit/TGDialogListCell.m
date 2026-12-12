@@ -2,6 +2,10 @@
 
 #import "../../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "TGCommon.h"
+
+#include <math.h>
+
 #import "TGReusableLabel.h"
 #import "../../submodules/LegacyComponents/LegacyComponents/TGLetteredAvatarView.h"
 
@@ -18,19 +22,151 @@
 #import "TGPresentation.h"
 
 #import "TGSimpleImageView.h"
+#import "../../Telegraph/TGUserBadgeManager.h"
 
 static bool TGDialogListClassicIOS6Style(void)
 {
     return [TGPresentation classicIOS6Style];
 }
 
+static bool TGDialogListBrandedIOS6Style(void)
+{
+    return false;
+}
+
+static const CGFloat TGDialogListBrandedIOS6TitleFontSize = 15.6f;
+static const CGFloat TGDialogListBrandedIOS6BodyFontSize = 12.0f;
+
+static NSMutableDictionary *TGDialogListSharedTextLayoutCache(void)
+{
+    static NSMutableDictionary *cache = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        cache = [[NSMutableDictionary alloc] init];
+    });
+    return cache;
+}
+
+static NSMutableArray *TGDialogListSharedTextLayoutCacheOrder(void)
+{
+    static NSMutableArray *order = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        order = [[NSMutableArray alloc] init];
+    });
+    return order;
+}
+
+static uint32_t TGDialogListColorKey(UIColor *color)
+{
+    if (color == nil)
+        return 0;
+
+    CGColorRef cgColor = color.CGColor;
+    size_t count = CGColorGetNumberOfComponents(cgColor);
+    const CGFloat *components = CGColorGetComponents(cgColor);
+    CGFloat r = 0.0f;
+    CGFloat g = 0.0f;
+    CGFloat b = 0.0f;
+    CGFloat a = 1.0f;
+    if (count == 2)
+    {
+        r = g = b = components[0];
+        a = components[1];
+    }
+    else if (count >= 4)
+    {
+        r = components[0];
+        g = components[1];
+        b = components[2];
+        a = components[3];
+    }
+    uint32_t ri = (uint32_t)MAX(0, MIN(255, (int)lrint(r * 255.0f)));
+    uint32_t gi = (uint32_t)MAX(0, MIN(255, (int)lrint(g * 255.0f)));
+    uint32_t bi = (uint32_t)MAX(0, MIN(255, (int)lrint(b * 255.0f)));
+    uint32_t ai = (uint32_t)MAX(0, MIN(255, (int)lrint(a * 255.0f)));
+    return (ri << 24) | (gi << 16) | (bi << 8) | ai;
+}
+
+static NSString *TGDialogListTextLayoutCacheKey(NSString *text, UIFont *font, UIColor *color, CGFloat width, NSUInteger maxLines, NSTextAlignment alignment)
+{
+    CGFloat scale = [UIScreen mainScreen].scale;
+    NSInteger pixelWidth = (NSInteger)lrint(MAX(0.0f, width) * scale);
+    NSInteger pixelFontSize = (NSInteger)lrint(font.pointSize * scale * 16.0f);
+    return [NSString stringWithFormat:@"%@|%@|%ld|%08x|%ld|%lu|%ld", text, font.fontName, (long)pixelFontSize, TGDialogListColorKey(color), (long)pixelWidth, (unsigned long)maxLines, (long)alignment];
+}
+
+static TGReusableLabelLayoutData *TGDialogListTextLayout(NSString *text, UIFont *font, UIColor *color, CGFloat width, NSUInteger maxLines, NSTextAlignment alignment)
+{
+    if (text.length == 0 || font == nil || width <= 0.0f)
+        return nil;
+
+    UIColor *resolvedColor = color == nil ? [UIColor blackColor] : color;
+    NSString *cacheKey = TGDialogListTextLayoutCacheKey(text, font, resolvedColor, width, maxLines, alignment);
+    NSMutableDictionary *cache = TGDialogListSharedTextLayoutCache();
+    TGReusableLabelLayoutData *layout = nil;
+    @synchronized(cache)
+    {
+        layout = cache[cacheKey];
+    }
+    if (layout != nil)
+        return layout;
+
+    CTFontRef coreTextFont = TGCoreTextFontForUIFont(font);
+    if (coreTextFont == NULL)
+        return nil;
+
+    layout = [TGReusableLabel calculateLayout:text additionalAttributes:nil textCheckingResults:nil font:coreTextFont textColor:resolvedColor linkColor:nil frame:CGRectZero orMaxWidth:width flags:TGReusableLabelLayoutMultiline textAlignment:alignment outIsRTL:NULL additionalTrailingWidth:0.0f maxNumberOfLines:maxLines numberOfLinesToInset:0 linesInset:0.0f containsEmptyNewline:NULL additionalLineSpacing:0.0f ellipsisString:nil underlineAllLinks:false];
+    CFRelease(coreTextFont);
+    if (layout != nil)
+    {
+        @synchronized(cache)
+        {
+            NSMutableArray *order = TGDialogListSharedTextLayoutCacheOrder();
+            NSUInteger cacheLimit = 1536;
+            NSUInteger evictionCount = 256;
+            switch (devicePerformanceClass())
+            {
+                case TGPerformanceClassConstrained: cacheLimit = 512; evictionCount = 96; break;
+                case TGPerformanceClassBalanced: cacheLimit = 1024; evictionCount = 160; break;
+                case TGPerformanceClassFast: cacheLimit = 2048; evictionCount = 320; break;
+                case TGPerformanceClassHigh: cacheLimit = 4096; evictionCount = 512; break;
+            }
+            if (cache.count >= cacheLimit && order.count >= evictionCount)
+            {
+                NSArray *expiredKeys = [order subarrayWithRange:NSMakeRange(0, evictionCount)];
+                [cache removeObjectsForKeys:expiredKeys];
+                [order removeObjectsInRange:NSMakeRange(0, evictionCount)];
+            }
+            if (cache[cacheKey] == nil)
+            {
+                cache[cacheKey] = layout;
+                [order addObject:cacheKey];
+            }
+        }
+    }
+    return layout;
+}
+
+static void TGDialogListDrawLayout(TGReusableLabelLayoutData *layout, CGRect rect)
+{
+    if (layout != nil)
+        [TGReusableLabel drawRichTextInRect:rect precalculatedLayout:layout linesRange:NSMakeRange(0, 0) shadowColor:nil shadowOffset:CGSizeZero];
+}
+
 static CGFloat TGDialogListAvatarSize(void)
 {
+    if (TGDialogListBrandedIOS6Style())
+        return 50.0f;
     return TGDialogListClassicIOS6Style() ? 52.0f : 62.0f;
 }
 
 static CGFloat TGDialogListContentOffset(void)
 {
+    if (TGDialogListBrandedIOS6Style())
+        return 61.0f;
     return TGDialogListClassicIOS6Style() ? 72.0f : 80.0f;
 }
 
@@ -38,6 +174,7 @@ static CGFloat TGDialogListContentOffset(void)
 {
     NSDictionary *_textAttributes;
     NSDictionary *_typingAttributes;
+    TGReusableLabelLayoutData *_authorNameLayout;
 }
 @property (nonatomic, strong) TGPresentation *presentation;
 @property (nonatomic, strong) NSString *title;
@@ -80,6 +217,46 @@ static CGFloat TGDialogListContentOffset(void)
 {
     _textFont = textFont;
     [self updateAttributes];
+}
+
+- (void)setAuthorName:(NSString *)authorName
+{
+    if (_authorName != authorName && ![_authorName isEqualToString:authorName])
+    {
+        _authorName = [authorName copy];
+        _authorNameLayout = nil;
+        [self setNeedsDisplay];
+    }
+}
+
+- (void)setAuthorNameFrame:(CGRect)authorNameFrame
+{
+    if (!CGRectEqualToRect(_authorNameFrame, authorNameFrame))
+    {
+        _authorNameFrame = authorNameFrame;
+        _authorNameLayout = nil;
+        [self setNeedsDisplay];
+    }
+}
+
+- (void)setAuthorNameFont:(UIFont *)authorNameFont
+{
+    if (_authorNameFont != authorNameFont)
+    {
+        _authorNameFont = authorNameFont;
+        _authorNameLayout = nil;
+        [self setNeedsDisplay];
+    }
+}
+
+- (void)setAuthorNameColor:(UIColor *)authorNameColor
+{
+    if (![_authorNameColor isEqual:authorNameColor])
+    {
+        _authorNameColor = authorNameColor;
+        _authorNameLayout = nil;
+        [self setNeedsDisplay];
+    }
 }
 
 - (void)updateAttributes
@@ -212,8 +389,10 @@ static CGFloat TGDialogListContentOffset(void)
                 }
                 else
                 {
-                    CGSize authorNameSize = [_authorName sizeWithFont:_authorNameFont];
-                    [_authorName drawInRect:CGRectMake(authorNameFrame.origin.x, authorNameFrame.origin.y, MIN(authorNameSize.width, authorNameFrame.size.width), authorNameFrame.size.height) withFont:_authorNameFont lineBreakMode:NSLineBreakByTruncatingTail alignment:NSTextAlignmentRight];
+                    UIColor *authorColor = _authorNameColor == nil ? [UIColor blackColor] : _authorNameColor;
+                    if (_authorNameLayout == nil)
+                        _authorNameLayout = TGDialogListTextLayout(_authorName, _authorNameFont, authorColor, authorNameFrame.size.width, 1, NSTextAlignmentRight);
+                    TGDialogListDrawLayout(_authorNameLayout, authorNameFrame);
                 }
                 
                 //CGContextFillRect(context, authorNameFrame);
@@ -235,6 +414,10 @@ static CGFloat TGDialogListContentOffset(void)
     UIImage *_unseenMentionsImage;
     
     NSMutableArray *_avatarViews;
+    bool _fastScrolling;
+
+    NSDictionary *_layoutCache;
+    NSString *_lastLayoutKey;
 }
 
 @property (nonatomic, strong) TGDialogListCellEditingControls *wrapView;
@@ -272,6 +455,10 @@ static CGFloat TGDialogListContentOffset(void)
 
 @property (nonatomic, strong) UIImageView *muteIcon;
 @property (nonatomic, strong) UIImageView *verifiedIcon;
+/* Custom badge from the badge server; only for private chats. */
+@property (nonatomic, strong) UIImageView *userBadgeIcon;
+/* Block observer for badge index updates; removed in -dealloc. */
+@property (nonatomic, strong) id badgeObserver;
 
 @property (nonatomic, strong) UIView *typingDotsContainer;
 @property (nonatomic) bool animatingTyping;
@@ -387,15 +574,15 @@ static CGFloat TGDialogListContentOffset(void)
         _dateLabel.opaque = false;
         [_wrapView addSubview:_dateLabel];
         
-        bool fadeTransition = cpuCoreCount() > 1;
-        
+bool fadeTransition = cpuCoreCount() > 1;
+
         CGFloat avatarSize = TGDialogListAvatarSize();
-        _avatarView = [[TGLetteredAvatarView alloc] initWithFrame:CGRectMake(TGDialogListClassicIOS6Style() ? 12.0f : 10.0f, TGDialogListClassicIOS6Style() ? 12.0f : 7.0f, avatarSize, avatarSize)];
-        [_avatarView setSingleFontSize:TGDialogListClassicIOS6Style() ? 24.0f : 28.0f doubleFontSize:TGDialogListClassicIOS6Style() ? 18.0f : 21.0f useBoldFont:false];
-        if (TGDialogListClassicIOS6Style())
+        _avatarView = [[TGLetteredAvatarView alloc] initWithFrame:CGRectMake(TGDialogListBrandedIOS6Style() ? 6.0f : (TGDialogListClassicIOS6Style() ? 12.0f : 10.0f), TGDialogListBrandedIOS6Style() ? 5.0f : (TGDialogListClassicIOS6Style() ? 12.0f : 7.0f), avatarSize, avatarSize)];
+        [_avatarView setSingleFontSize:TGDialogListBrandedIOS6Style() ? 21.0f : (TGDialogListClassicIOS6Style() ? 24.0f : 28.0f) doubleFontSize:TGDialogListBrandedIOS6Style() ? 16.0f : (TGDialogListClassicIOS6Style() ? 18.0f : 21.0f) useBoldFont:false];
+        if (TGDialogListClassicIOS6Style() || TGDialogListBrandedIOS6Style())
         {
             _avatarView.clipsToBounds = true;
-            _avatarView.layer.cornerRadius = 7.0f;
+            _avatarView.layer.cornerRadius = TGDialogListBrandedIOS6Style() ? 8.0f : 7.0f;
         }
         _avatarView.fadeTransition = fadeTransition;
         [_wrapView addSubview:_avatarView];
@@ -416,6 +603,12 @@ static CGFloat TGDialogListContentOffset(void)
 - (void)dealloc
 {
     [_avatarView cancelLoading];
+    
+    if (_badgeObserver != nil)
+    {
+        [[NSNotificationCenter defaultCenter] removeObserver:_badgeObserver];
+        _badgeObserver = nil;
+    }
     
     if (_typingDotsTimer != nil)
     {
@@ -479,6 +672,7 @@ static CGFloat TGDialogListContentOffset(void)
     _deliveryErrorBackgrond.image = presentation.images.dialogUnsentIcon;
     _pendingIndicator.image = presentation.images.dialogPendingIcon;
     _verifiedIcon.image = presentation.images.dialogVerifiedIcon;
+    [self updateUserBadge];
     
     if (_deliveredCheckmark == nil)
     {
@@ -613,6 +807,17 @@ static CGFloat TGDialogListContentOffset(void)
             [self.superview insertSubview:self atIndex:maxCellIndex];
         }
     }
+}
+
+- (void)setFastScrolling:(bool)fastScrolling
+{
+    if (_fastScrolling == fastScrolling)
+        return;
+
+    _fastScrolling = fastScrolling;
+    bool rasterize = _fastScrolling && !_animatingTyping && ![_wrapView isExpanded];
+    _wrapView.layer.shouldRasterize = rasterize;
+    _wrapView.layer.rasterizationScale = [UIScreen mainScreen].scale;
 }
 
 - (void)setTypingString:(NSString *)typingString
@@ -820,6 +1025,10 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
 
 - (void)resetView:(bool)keepState
 {
+    _layoutCache = nil;
+    _lastLayoutKey = nil;
+    _validSize = CGSizeZero;
+    
     if (self.selectionStyle != UITableViewCellSelectionStyleBlue)
         self.selectionStyle = UITableViewCellSelectionStyleBlue;
     
@@ -1750,11 +1959,11 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
             {
                 if (keepState)
                 {
-                    [_avatarView loadImage:_avatarUrl filter:TGDialogListClassicIOS6Style() ? @"scale:52x52" : @"circle:62x62" placeholder:(_avatarView.currentImage != nil ? _avatarView.currentImage : placeholder) forceFade:true];
+                    [_avatarView loadImage:_avatarUrl filter:(TGDialogListClassicIOS6Style() ? @"scale:52x52" : @"circle:62x62") placeholder:(_avatarView.currentImage != nil ? _avatarView.currentImage : placeholder) forceFade:true];
                 }
                 else
                 {
-                    [_avatarView loadImage:_avatarUrl filter:TGDialogListClassicIOS6Style() ? @"scale:52x52" : @"circle:62x62" placeholder:placeholder forceFade:false];
+                    [_avatarView loadImage:_avatarUrl filter:(TGDialogListClassicIOS6Style() ? @"scale:52x52" : @"circle:62x62") placeholder:placeholder forceFade:false];
                 }
             }
         }
@@ -1869,8 +2078,58 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
     } else if (_verifiedIcon != nil && _verifiedIcon.superview != nil) {
         [_verifiedIcon removeFromSuperview];
     }
+
+    [self updateUserBadge];
     
     [self setNeedsLayout];
+}
+
+/*
+ * Shows the recipient's badge next to the chat title.
+ *
+ * Only private chats qualify: in this legacy id scheme a positive conversation id
+ * is a user, while groups and channels are negative. The manager resolves the
+ * @username from the id itself, so nothing extra has to be passed in here.
+ */
+- (void)updateUserBadge
+{
+    if (_badgeObserver == nil)
+    {
+        __weak TGDialogListCell *weakSelf = self;
+        _badgeObserver = [[NSNotificationCenter defaultCenter] addObserverForName:TGUserBadgesUpdatedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *notification)
+        {
+            __strong TGDialogListCell *strongSelf = weakSelf;
+            [strongSelf updateUserBadge];
+        }];
+    }
+
+    UIImage *badgeImage = (_conversationId > 0 && !_isGroupChat) ? [[TGUserBadgeManager instance] badgeImageForUserId:_conversationId] : nil;
+
+    if (badgeImage == nil)
+    {
+        if (_userBadgeIcon.superview != nil)
+        {
+            [_userBadgeIcon removeFromSuperview];
+            [self setNeedsLayout];
+        }
+        return;
+    }
+
+    if (_userBadgeIcon == nil)
+    {
+        _userBadgeIcon = [[TGSimpleImageView alloc] init];
+        _userBadgeIcon.contentMode = UIViewContentModeScaleAspectFit;
+        _userBadgeIcon.userInteractionEnabled = false;
+    }
+
+    bool changed = _userBadgeIcon.image != badgeImage || _userBadgeIcon.superview == nil;
+    _userBadgeIcon.image = badgeImage;
+
+    if (_userBadgeIcon.superview == nil)
+        [_wrapView addSubview:_userBadgeIcon];
+
+    if (changed)
+        [self setNeedsLayout];
 }
 
 - (TGLetteredAvatarView *)dequeueAvatarViewForIndex:(NSInteger)index
@@ -1938,7 +2197,44 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
     
     TG_TIMESTAMP_MEASURE(cellLayout);
     
+    NSString *layoutKey = [NSString stringWithFormat:@"%lld_%d_%d_%d_%d_%d_%d_%d_%d_%d_%d",
+                           _conversationId,
+                           (int)_unreadCount,
+                           (int)_serviceUnreadCount,
+                           (int)_unreadMentionCount,
+                           _unread ? 1 : 0,
+                           _pinnedToTop ? 1 : 0,
+                           _isArchived ? 1 : 0,
+                           _isMuted ? 1 : 0,
+                           _isEncrypted ? 1 : 0,
+                           _isVerified ? 1 : 0,
+                           _isLastCell ? 1 : 0];
+    
+    BOOL useCachedLayout = [_layoutCache count] > 0 && [layoutKey isEqualToString:_lastLayoutKey];
+    
     [super layoutSubviews];
+    
+    if (useCachedLayout) {
+        _textView.titleFrame = [(_layoutCache[@"titleRect"]) CGRectValue];
+        _textView.textFrame = [(_layoutCache[@"messageRect"]) CGRectValue];
+        _textView.typingFrame = [(_layoutCache[@"typingRect"]) CGRectValue];
+        _textView.authorNameFrame = [(_layoutCache[@"authorNameFrame"]) CGRectValue];
+        _dateLabel.frame = [(_layoutCache[@"dateFrame"]) CGRectValue];
+        _unreadCountBackgrond.frame = [(_layoutCache[@"unreadCountBackgroundFrame"]) CGRectValue];
+        _pinnedBackgrond.frame = [(_layoutCache[@"pinnedBackgrondFrame"]) CGRectValue];
+        _unreadCountLabel.frame = [(_layoutCache[@"unreadCountLabelFrame"]) CGRectValue];
+        _unseenMentionsView.frame = [(_layoutCache[@"unseenMentionsViewFrame"]) CGRectValue];
+        _deliveryErrorBackgrond.frame = [(_layoutCache[@"deliveryErrorFrame"]) CGRectValue];
+        _deliveredCheckmark.frame = [(_layoutCache[@"deliveredCheckmarkFrame"]) CGRectValue];
+        _readCheckmark.frame = [(_layoutCache[@"readCheckmarkFrame"]) CGRectValue];
+        _pendingIndicator.frame = [(_layoutCache[@"pendingIndicatorFrame"]) CGRectValue];
+        _verifiedIcon.frame = [(_layoutCache[@"verifiedIconFrame"]) CGRectValue];
+        _userBadgeIcon.frame = [(_layoutCache[@"userBadgeIconFrame"]) CGRectValue];
+        _muteIcon.frame = [(_layoutCache[@"muteIconFrame"]) CGRectValue];
+        
+        TG_TIMESTAMP_MEASURE(cellLayout);
+        return;
+    }
     
     CGFloat contentOffset = self.contentView.frame.origin.x;
     CGFloat contentWidth = self.contentView.frame.size.width;
@@ -2134,6 +2430,16 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
             titleLabelWidth -= _verifiedIcon.frame.size.width + 10.0f;
         }
         
+        CGFloat userBadgeWidth = 0.0f;
+        if (_userBadgeIcon.superview != nil)
+        {
+            CGFloat badgeHeight = 16.0f;
+            CGSize badgeImageSize = _userBadgeIcon.image.size;
+            userBadgeWidth = badgeImageSize.height > FLT_EPSILON ? CGFloor(badgeImageSize.width * badgeHeight / badgeImageSize.height) : badgeHeight;
+            userBadgeWidth = MIN(MAX(userBadgeWidth, 12.0f), 72.0f);
+            titleLabelWidth -= userBadgeWidth + 8.0f;
+        }
+        
         titleLabelWidth = MIN(titleLabelWidth, [_titleText sizeWithFont:_textView.titleFont].width);
         
         TG_TIMESTAMP_MEASURE(cellLayout);
@@ -2185,12 +2491,25 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
             _verifiedIcon.frame = verifiedRect;
         }
         
+        if (_userBadgeIcon.superview != nil)
+        {
+            CGFloat badgeHeight = 16.0f;
+            CGFloat badgeX = titleRect.origin.x + titleRect.size.width + 4.0f;
+            if (_isVerified)
+                badgeX = CGRectGetMaxX(_verifiedIcon.frame) + 4.0f;
+            
+            _userBadgeIcon.frame = CGRectMake(CGFloor(badgeX), CGFloor(titleRect.origin.y + (titleRect.size.height - badgeHeight) / 2.0f), userBadgeWidth, badgeHeight);
+        }
+        
         if (_isMuted)
         {
             CGRect muteRect = _muteIcon.frame;
             muteRect.origin = CGPointMake(titleRect.origin.x + titleRect.size.width + 3, titleRect.origin.y + 6);
             if (_isVerified) {
                 muteRect.origin.x += _verifiedIcon.bounds.size.width + 7.0f;
+            }
+            if (_userBadgeIcon.superview != nil) {
+                muteRect.origin.x += userBadgeWidth + 4.0f;
             }
             _muteIcon.frame = muteRect;
         }
@@ -2199,6 +2518,34 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
         _textView.textFrame = messageRect;
     
         _validSize = size;
+        
+        if (!useCachedLayout) {
+            _layoutCache = @{
+                @"titleRect": [NSValue valueWithCGRect:titleRect],
+                @"messageRect": [NSValue valueWithCGRect:messageRect],
+                @"typingRect": [NSValue valueWithCGRect:typingRect],
+                @"authorNameFrame": [NSValue valueWithCGRect:_textView.authorNameFrame],
+                @"dateFrame": [NSValue valueWithCGRect:_dateLabel.frame],
+                @"unreadCountBackgroundFrame": [NSValue valueWithCGRect:_unreadCountBackgrond.frame],
+                @"pinnedBackgrondFrame": [NSValue valueWithCGRect:_pinnedBackgrond.frame],
+                @"unreadCountLabelFrame": [NSValue valueWithCGRect:_unreadCountLabel.frame],
+                @"unseenMentionsViewFrame": [NSValue valueWithCGRect:_unseenMentionsView.frame],
+                @"deliveryErrorFrame": [NSValue valueWithCGRect:_deliveryErrorBackgrond.frame],
+                @"deliveredCheckmarkFrame": [NSValue valueWithCGRect:_deliveredCheckmark.frame],
+                @"readCheckmarkFrame": [NSValue valueWithCGRect:_readCheckmark.frame],
+                @"pendingIndicatorFrame": [NSValue valueWithCGRect:_pendingIndicator.frame],
+                @"verifiedIconFrame": [NSValue valueWithCGRect:_verifiedIcon.frame],
+                @"userBadgeIconFrame": [NSValue valueWithCGRect:_userBadgeIcon.frame],
+                @"muteIconFrame": [NSValue valueWithCGRect:_muteIcon.frame],
+                @"rightPadding": @(rightPadding),
+                @"titleLabelWidth": @(titleLabelWidth),
+                @"groupChatIconWidth": @(groupChatIconWidth),
+                @"userBadgeWidth": @(userBadgeWidth),
+                @"dateWidth": @(dateWidth),
+                @"contentX": @(contentX),
+            };
+            _lastLayoutKey = layoutKey;
+        }
         
         TG_TIMESTAMP_MEASURE(cellLayout);
     }
@@ -2240,6 +2587,10 @@ static NSArray *editingButtonTypes(bool muted, bool pinnable, bool pinned, bool 
 
 - (void)setEditingConrolsExpanded:(bool)expanded animated:(bool)animated {
     [_wrapView setExpanded:expanded animated:animated];
+}
+
+- (void)setSwipeActionsEnabled:(bool)enabled {
+    [_wrapView setSwipeGesturesEnabled:enabled];
 }
 
 - (void)resetLocalization

@@ -61,6 +61,11 @@
         
         _avatarView = [[TGLetteredAvatarView alloc] initWithFrame:CGRectMake(10, 7 - TGScreenPixel, 62 + TGScreenPixel, 62 + TGScreenPixel)];
         [_avatarView setSingleFontSize:18.0f doubleFontSize:18.0f useBoldFont:false];
+        if ([TGPresentation classicIOS6Style])
+        {
+            _avatarView.clipsToBounds = true;
+            _avatarView.layer.cornerRadius = 7.0f;
+        }
         _avatarView.fadeTransition = cpuCoreCount() > 1;
         [_wrapView addSubview:_avatarView];
         
@@ -182,10 +187,10 @@
             if (animateState)
             {
                 UIImage *currentImage = [_avatarView currentImage];
-                [_avatarView loadImage:peer.photoFullUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
+                [_avatarView loadImage:peer.photoFullUrlSmall filter:@"circle:45x45" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
             }
             else
-                [_avatarView loadImage:peer.photoFullUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                [_avatarView loadImage:peer.photoFullUrlSmall filter:@"circle:45x45" placeholder:placeholder];
         }
     }
     else

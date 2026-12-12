@@ -798,7 +798,12 @@
             else if ([_selectedTarget isKindOfClass:[TGConversation class]])
             {
                 TGConversation *conversation = (TGConversation *)_selectedTarget;
-                [[TGInterfaceManager instance] navigateToConversationWithId:conversation.conversationId conversation:nil performActions:@{@"forwardMessages": [NSArray arrayWithArray:_forwardMessages], @"sendFiles": _documentFileDescs} animated:false];
+                NSMutableDictionary *actions = [[NSMutableDictionary alloc] initWithDictionary:@{
+                    @"forwardMessages": [NSArray arrayWithArray:_forwardMessages],
+                    @"sendFiles": _documentFileDescs
+                }];
+                actions[@"ios6ForceForumTopicPicker"] = @YES;
+                [[TGInterfaceManager instance] navigateToConversationWithId:conversation.conversationId conversation:conversation performActions:actions animated:false];
             }
         }
         else
@@ -886,7 +891,12 @@
                 if (self.completeGroups != nil)
                     dict[@"completeGroups"] = self.completeGroups;
                 
-                [[TGInterfaceManager instance] navigateToConversationWithId:conversation.conversationId conversation:nil performActions:dict atMessage:nil clearStack:true openKeyboard:[_shareLink[@"replace"] boolValue]canOpenKeyboardWhileInTransition:false animated:true];
+                // Forwarding to a forum group must ask for a topic instead of
+                // silently sending into the general topic. TGInterfaceManager
+                // consumes this internal routing flag only for forum groups.
+                dict[@"ios6ForceForumTopicPicker"] = @YES;
+                
+                [[TGInterfaceManager instance] navigateToConversationWithId:conversation.conversationId conversation:conversation performActions:dict atMessage:nil clearStack:true openKeyboard:[_shareLink[@"replace"] boolValue]canOpenKeyboardWhileInTransition:false animated:true];
             }
         }
     }

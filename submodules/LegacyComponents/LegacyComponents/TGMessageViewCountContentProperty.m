@@ -88,3 +88,23 @@
 }
 
 @end
+
+@implementation TGMessageForumTopicContentProperty
+
+- (instancetype)initWithTopicId:(int32_t)topicId {
+    self = [super init];
+    if (self != nil) {
+        _topicId = topicId;
+    }
+    return self;
+}
+
+- (instancetype)initWithKeyValueCoder:(PSKeyValueCoder *)coder {
+    return [self initWithTopicId:[coder decodeInt32ForCKey:"ft"]];
+}
+
+- (void)encodeWithKeyValueCoder:(PSKeyValueCoder *)coder {
+    [coder encodeInt32:_topicId forCKey:"ft"];
+}
+
+@end

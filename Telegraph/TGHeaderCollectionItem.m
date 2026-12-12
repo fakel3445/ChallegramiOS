@@ -10,6 +10,8 @@
 
 #import "TGHeaderCollectionItemView.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 @interface TGHeaderCollectionItem ()
 {
     NSString *_title;
@@ -40,7 +42,9 @@
 
 - (CGSize)itemSizeForContainerSize:(CGSize)containerSize
 {
-    return CGSizeMake(containerSize.width, 22.0f);
+    // The iOS 6 grouped header is a bold 17pt caption and needs more room than
+    // the modern flat 14pt one.
+    return CGSizeMake(containerSize.width, TGIOS6ThemeEnabled() ? 30.0f : 22.0f);
 }
 
 - (void)bindView:(TGHeaderCollectionItemView *)view

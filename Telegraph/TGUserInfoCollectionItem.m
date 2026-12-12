@@ -6,6 +6,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGRemoteImageView.h"
 
+#import "TGPresentation.h"
+
 @interface TGUserInfoCollectionItem ()
 {
     TGUser *_user;
@@ -149,6 +151,9 @@
         view.customProperties = _user.customProperties;
         
         [view setFirstName:[self currentFirstName] lastName:[self currentLastName] uidForPlaceholderCalculation:_user.uid];
+        // Badges are granted by @username, so the view needs it regardless of
+        // whether this particular screen displays the username itself.
+        [view setBadgeUsername:_user.userName];
         
         if (!_disableAvatar)
         {
@@ -317,7 +322,7 @@
 {
     if ([self boundView] != nil && _updatingAvatar != nil && uri != nil)
     {
-        [[TGRemoteImageView sharedCache] cacheImage:_updatingAvatar withData:nil url:[[NSString alloc] initWithFormat:@"{filter:circle:64x64}%@", uri] availability:TGCacheMemory];
+        [[TGRemoteImageView sharedCache] cacheImage:_updatingAvatar withData:nil url:[[NSString alloc] initWithFormat:@"{filter:%@:64x64}%@", (@"circle:$1"), uri] availability:TGCacheMemory];
     }
 }
 

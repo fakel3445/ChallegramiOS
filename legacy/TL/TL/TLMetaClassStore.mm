@@ -6328,6 +6328,29 @@ static NSData *CodexDecodedStrippedThumbnail(NSData *data)
 
 @end
 
+@interface TLCodexForumTopic : NSObject <TLObject>
+@property (nonatomic) int32_t flags;
+@property (nonatomic) int32_t topicId;
+@property (nonatomic) int32_t date;
+@property (nonatomic, strong) NSString *title;
+@property (nonatomic) int32_t iconColor;
+@property (nonatomic) int64_t iconEmojiId;
+@property (nonatomic) int32_t topMessage;
+@property (nonatomic) int32_t readInboxMaxId;
+@property (nonatomic) int32_t readOutboxMaxId;
+@property (nonatomic) int32_t unreadCount;
+@property (nonatomic) int32_t unreadMentionsCount;
+@property (nonatomic) int32_t unreadReactionsCount;
+@property (nonatomic) int32_t unreadPollVotesCount;
+@property (nonatomic) bool deleted;
+@end
+
+@implementation TLCodexForumTopic
+- (int32_t)TLconstructorSignature { return (int32_t)0xfcdad815; }
+- (int32_t)TLconstructorName { return 0; }
+- (void)TLserialize:(NSOutputStream *)__unused os { }
+@end
+
 @interface TLCodexForumTopicParser : NSObject <TLObject>
 @end
 
@@ -6345,43 +6368,59 @@ static NSData *CodexDecodedStrippedThumbnail(NSData *data)
 
 - (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
 {
+    TLCodexForumTopic *result = [[TLCodexForumTopic alloc] init];
+
     if (signature == (int32_t)0x023f109b)
     {
-        [is readInt32];
-        return nil;
+        result.topicId = [is readInt32];
+        result.deleted = true;
+        IOS6_NOOP_LOG(@"FORUM topic.deleted id=%d", result.topicId);
+        return result;
     }
-    
+
     int32_t flags = [is readInt32];
-    [is readInt32];
-    [is readInt32];
+    result.flags = flags;
+    result.topicId = [is readInt32];
+    result.date = [is readInt32];
+
     if (signature == (int32_t)0xfcdad815)
     {
         CodexReadObject(is, environment, error);
         if (error != nil && *error != nil)
             return nil;
     }
-    [is readString];
-    [is readInt32];
+
+    result.title = [is readString];
+    result.iconColor = [is readInt32];
     if (flags & (1 << 0))
-        [is readInt64];
-    [is readInt32];
-    [is readInt32];
-    [is readInt32];
-    [is readInt32];
-    [is readInt32];
-    [is readInt32];
+        result.iconEmojiId = [is readInt64];
+
+    result.topMessage = [is readInt32];
+    result.readInboxMaxId = [is readInt32];
+    result.readOutboxMaxId = [is readInt32];
+    result.unreadCount = [is readInt32];
+    result.unreadMentionsCount = [is readInt32];
+    result.unreadReactionsCount = [is readInt32];
     if (signature == (int32_t)0xfcdad815)
-        [is readInt32];
+        result.unreadPollVotesCount = [is readInt32];
+
     CodexReadObject(is, environment, error);
     if (error != nil && *error != nil)
         return nil;
+
     CodexReadObject(is, environment, error);
     if (error != nil && *error != nil)
         return nil;
+
     if (flags & (1 << 4))
+    {
         CodexReadObject(is, environment, error);
-    
-    return nil;
+        if (error != nil && *error != nil)
+            return nil;
+    }
+
+    IOS6_NOOP_LOG(@"FORUM topic id=%d top=%d unread=%d flags=0x%08x title=%@", result.topicId, result.topMessage, result.unreadCount, flags, result.title);
+    return result;
 }
 
 @end
@@ -8322,7 +8361,7 @@ static NSString *TLCodexReadReactionSummary(NSInputStream *is, id<TLSerializatio
 
 @implementation TLCodexDialogFilterUpdateParser
 
-- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)signature environment:(id<TLSerializationEnvironment>)__unused environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
+- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
 {
     if (signature == (int32_t)0xa5d72105)
     {
@@ -8344,10 +8383,25 @@ static NSString *TLCodexReadReactionSummary(NSInputStream *is, id<TLSerializatio
             [is readInt32];
         
         IOS6_NOOP_LOG(@"IOS6AUTH skipped updateDialogFilterOrder count=%d", count);
-        return self;
+    }
+    else if (signature == (int32_t)0x26ffde7d)
+    {
+        int32_t flags = [is readInt32];
+        [is readInt32];
+        if (flags & (1 << 0))
+        {
+            CodexReadObject(is, environment, error);
+            if (error != NULL && *error != nil)
+                return nil;
+        }
+        IOS6_NOOP_LOG(@"IOS6AUTH parsed updateDialogFilter flags=0x%08x", flags);
     }
     
     IOS6_NOOP_LOG(@"IOS6AUTH skipped updateDialogFilters sig=0x%08x", signature);
+    
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"TGIOS6DialogFiltersUpdated" object:nil];
+    });
     return self;
 }
 
@@ -8555,6 +8609,180 @@ static TLupdates_State *CodexReadUpdatesStateCompat(NSInputStream *is, id<TLSeri
         return nil;
     result.users = CodexReadObjectVector(is, environment, error);
     IOS6_NOOP_LOG(@"IOS6AUTH channelDifference pts=%d messages=%d updates=%d chats=%d users=%d error=%@", result.pts, (int)result.n_new_messages.count, (int)result.other_updates.count, (int)result.chats.count, (int)result.users.count, error != NULL ? *error : nil);
+    return result;
+}
+
+@end
+
+@interface TLCodexForumTopicsResult : TLmessages_Messages$messages_messagesSlice
+@property (nonatomic, strong) NSArray *ios6_forumTopics;
+@property (nonatomic) int32_t pts;
+@property (nonatomic) bool orderByCreateDate;
+@end
+
+@implementation TLCodexForumTopicsResult
+@end
+
+@interface TLCodexForumTopicsParser : TLmessages_Messages
+@end
+
+@implementation TLCodexForumTopicsParser
+
+- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)__unused signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
+{
+    TLCodexForumTopicsResult *result = [[TLCodexForumTopicsResult alloc] init];
+    int32_t flags = [is readInt32];
+    result.orderByCreateDate = (flags & (1 << 0)) != 0;
+    result.count = [is readInt32];
+    result.ios6_forumTopics = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.messages = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.chats = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.users = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.pts = [is readInt32];
+    IOS6_NOOP_LOG(@"FORUM topics.result count=%d parsed=%d messages=%d chats=%d users=%d pts=%d", result.count, (int)result.ios6_forumTopics.count, (int)result.messages.count, (int)result.chats.count, (int)result.users.count, result.pts);
+    return result;
+}
+
+@end
+
+@interface TLCodexDialogFilterItem : NSObject <TLObject>
+@property (nonatomic) int32_t flags;
+@property (nonatomic) int32_t filterId;
+@property (nonatomic, strong) NSString *title;
+@property (nonatomic, strong) NSString *emoticon;
+@property (nonatomic) int32_t color;
+@property (nonatomic, strong) NSArray *pinnedPeers;
+@property (nonatomic, strong) NSArray *includePeers;
+@property (nonatomic, strong) NSArray *excludePeers;
+@property (nonatomic) bool defaultFilter;
+@property (nonatomic) bool chatlist;
+@end
+
+@implementation TLCodexDialogFilterItem
+- (int32_t)TLconstructorSignature { return 0; }
+- (int32_t)TLconstructorName { return -1; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values { }
+- (void)TLserialize:(NSOutputStream *)__unused os { }
+@end
+
+static NSString *CodexReadDialogFilterTitle(NSInputStream *is, bool textWithEntities, id<TLSerializationEnvironment> environment, __autoreleasing NSError **error)
+{
+    if (!textWithEntities)
+        return [is readString];
+
+    int32_t signature = [is readInt32];
+    if (signature != (int32_t)0x751f3146)
+    {
+        if (error != NULL)
+        {
+            NSMutableDictionary *userInfo = [[NSMutableDictionary alloc] init];
+            userInfo[NSLocalizedDescriptionKey] = [NSString stringWithFormat:@"Unexpected folder title constructor 0x%08x", signature];
+            *error = [[NSError alloc] initWithDomain:@"TL" code:-1 userInfo:userInfo];
+        }
+        return @"";
+    }
+
+    NSString *text = [is readString];
+    CodexReadObjectVector(is, environment, error);
+    return text == nil ? @"" : text;
+}
+
+@interface TLCodexDialogFilterParser : NSObject <TLObject>
+@end
+
+@implementation TLCodexDialogFilterParser
+- (int32_t)TLconstructorSignature { return 0; }
+- (int32_t)TLconstructorName { return -1; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values { }
+- (void)TLserialize:(NSOutputStream *)__unused os { }
+
+- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
+{
+    TLCodexDialogFilterItem *result = [[TLCodexDialogFilterItem alloc] init];
+
+    if (signature == (int32_t)0x363293ae)
+    {
+        result.defaultFilter = true;
+        result.filterId = 0;
+        result.title = @"";
+        result.pinnedPeers = @[];
+        result.includePeers = @[];
+        result.excludePeers = @[];
+        return result;
+    }
+
+    bool modernTitle = signature == (int32_t)0xaa472651 || signature == (int32_t)0x96537bd7;
+    bool chatlist = signature == (int32_t)0x9fe28ea4 || signature == (int32_t)0x96537bd7;
+    bool layer166 = signature == (int32_t)0x7438f7e8;
+    if (!modernTitle && !chatlist && !layer166 && signature != (int32_t)0x5fb5523b)
+        return nil;
+
+    result.chatlist = chatlist;
+    result.flags = [is readInt32];
+    result.filterId = [is readInt32];
+    result.title = CodexReadDialogFilterTitle(is, modernTitle, environment, error);
+    if (error != NULL && *error != nil)
+        return nil;
+
+    if (result.flags & (1 << 25))
+        result.emoticon = [is readString];
+    if (!layer166 && (result.flags & (1 << 27)))
+        result.color = [is readInt32];
+
+    result.pinnedPeers = CodexReadObjectVector(is, environment, error);
+    if (error != NULL && *error != nil)
+        return nil;
+    result.includePeers = CodexReadObjectVector(is, environment, error);
+    if (error != NULL && *error != nil)
+        return nil;
+
+    if (!chatlist)
+    {
+        result.excludePeers = CodexReadObjectVector(is, environment, error);
+        if (error != NULL && *error != nil)
+            return nil;
+    }
+    else
+        result.excludePeers = @[];
+
+    return result;
+}
+@end
+
+@interface TLCodexDialogFiltersResult : NSObject
+@property (nonatomic) int32_t flags;
+@property (nonatomic) BOOL tagsEnabled;
+@property (nonatomic, strong) NSArray *filters;
+@end
+
+@implementation TLCodexDialogFiltersResult
+@end
+
+@interface TLCodexDialogFiltersParser : TLmessages_DialogFilters$messages_dialogFilters
+@end
+
+@implementation TLCodexDialogFiltersParser
+
+- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)__unused signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
+{
+    TLCodexDialogFiltersResult *result = [[TLCodexDialogFiltersResult alloc] init];
+    int32_t flags = [is readInt32];
+    result.flags = flags;
+    result.tagsEnabled = (flags & (1 << 0)) != 0;
+    result.filters = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    IOS6_NOOP_LOG(@"FOLDERS dialogFilters parsed=%d filters", (int)result.filters.count);
     return result;
 }
 
@@ -9090,6 +9318,13 @@ void TLMetaClassStore::mergeScheme(TLScheme *scheme)
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x78d4dec1, [[TLCodexModernUpdatesParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x725b04c3, [[TLCodexModernUpdatesParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x74ae4240, [[TLCodexModernUpdatesParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x5fb5523b, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x7438f7e8, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x363293ae, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x9fe28ea4, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0xaa472651, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x96537bd7, [[TLCodexDialogFilterParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x26ffde7d, [[TLCodexDialogFilterUpdateParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0xa5d72105, [[TLCodexDialogFilterUpdateParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x3504914f, [[TLCodexDialogFilterUpdateParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x00f49ca0, [[TLCodexModernDifferenceParser alloc] init]));
@@ -9282,6 +9517,7 @@ void TLMetaClassStore::mergeScheme(TLScheme *scheme)
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x71701da9, [[TLCodexForumTopicParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0xfcdad815, [[TLCodexForumTopicParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x023f109b, [[TLCodexForumTopicParser alloc] init]));
+        manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x2ad93719, [[TLCodexDialogFiltersParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x71e094f3, [[TLCodexModernDialogsSliceParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x0200185b, [[TLCodexModernDialogsSliceParser alloc] init]));
         manualObjectParsers.insert(std::pair<int32_t, id<TLObject> >((int32_t)0x94345242, [[TLMessage$modernMessage alloc] init]));
@@ -9971,7 +10207,15 @@ void TLMetaClassStore::mergeScheme(TLScheme *scheme)
         manualObjectParsers[(int32_t)0xeafdf716] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x5f2d1df2] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0xb81c7034] = [[TLCodexSkipObjectParser alloc] init];
-        manualObjectParsers[(int32_t)0x367617d3] = [[TLCodexSkipObjectParser alloc] init];
+        manualObjectParsers[(int32_t)0x367617d3] = [[TLCodexForumTopicsParser alloc] init];
+        manualObjectParsers[(int32_t)0x5fb5523b] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0x7438f7e8] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0x363293ae] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0x9fe28ea4] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0xaa472651] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0x96537bd7] = [[TLCodexDialogFilterParser alloc] init];
+        manualObjectParsers[(int32_t)0x2ad93719] = [[TLCodexDialogFiltersParser alloc] init];
+        manualObjectParsers[(int32_t)0x26ffde7d] = [[TLCodexDialogFilterUpdateParser alloc] init];
         manualObjectParsers[(int32_t)0x43b46b20] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x481eadfa] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x7a1e11d1] = [[TLCodexSkipObjectParser alloc] init];

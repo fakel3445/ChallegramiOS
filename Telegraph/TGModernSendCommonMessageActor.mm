@@ -586,7 +586,8 @@
                 [self _fail];
             } else {
                 [self setupFailTimeout:[TGModernSendCommonMessageActor defaultTimeoutInterval]];
-                self.cancelToken = [TGTelegraphInstance doConversationForwardMessage:_conversationId accessHash:_accessHash messageId:forwardedMessage.forwardMid fromPeer:forwardedMessage.forwardSourcePeerId fromPeerAccessHash:fromPeerAccessHash postAsChannel:_postAsChannel notifyMembers:_notifyMembers tmpId:forwardedMessage.randomId actor:self];
+                int32_t topMessageId = forwardedMessage.replyMessage != nil ? forwardedMessage.replyMessage.mid : 0;
+                self.cancelToken = [TGTelegraphInstance doConversationForwardMessage:_conversationId accessHash:_accessHash messageId:forwardedMessage.forwardMid fromPeer:forwardedMessage.forwardSourcePeerId fromPeerAccessHash:fromPeerAccessHash topMessageId:topMessageId postAsChannel:_postAsChannel notifyMembers:_notifyMembers tmpId:forwardedMessage.randomId actor:self];
             }
         }
         else if ([self.preparedMessage isKindOfClass:[TGPreparedContactMessage class]])

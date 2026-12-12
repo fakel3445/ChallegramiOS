@@ -4,7 +4,6 @@
 
 #import "TGCallSession.h"
 
-#import "TGMarqueeLabel.h"
 #import "TGCallReceptionView.h"
 
 const CGFloat TGCallInfoViewHeight = 86.0f;
@@ -21,7 +20,7 @@ const CGFloat TGCallInfoNormalStatusFontSize = 18.0f;
 
 @interface TGCallInfoView ()
 {
-    TGMarqueeLabel *_nameLabel;
+    UILabel *_nameLabel;
     UILabel *_statusLabel;
     TGCallReceptionView *_receptionView;
     bool _needsFontUpdate;
@@ -41,16 +40,18 @@ const CGFloat TGCallInfoNormalStatusFontSize = 18.0f;
     self = [super initWithFrame:frame];
     if (self != nil)
     {
-        _nameLabel = [[TGMarqueeLabel alloc] initWithFrame:CGRectZero];
+        self.backgroundColor = [UIColor clearColor];
+        
+        _nameLabel = [[UILabel alloc] init];
+        _nameLabel.backgroundColor = [UIColor clearColor];
+        _nameLabel.opaque = false;
+        _nameLabel.numberOfLines = 1;
+        _nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         _nameLabel.font = TGLightSystemFontOfSize([TGCallInfoView nameFontSize]);
         _nameLabel.textAlignment = NSTextAlignmentCenter;
         _nameLabel.textColor = [UIColor whiteColor];
         _nameLabel.text = @"Name";
         _nameLabel.hidden = true;
-        _nameLabel.scrollDuration = 15.0;
-        _nameLabel.fadeLength = 25.0f;
-        _nameLabel.trailingBuffer = 60.0f;
-        _nameLabel.animationDelay = 2.0;
         [_nameLabel sizeToFit];
         _nameLabel.userInteractionEnabled = true;
         [self addSubview:_nameLabel];
@@ -59,6 +60,8 @@ const CGFloat TGCallInfoNormalStatusFontSize = 18.0f;
         [_nameLabel addGestureRecognizer:_tapGestureRecognizer];
         
         _statusLabel = [[UILabel alloc] init];
+        _statusLabel.backgroundColor = [UIColor clearColor];
+        _statusLabel.opaque = false;
         _statusLabel.font = TGSystemFontOfSize([TGCallInfoView statusFontSize]);
         _statusLabel.textColor = [UIColor whiteColor];
         _statusLabel.hidden = true;
@@ -297,16 +300,15 @@ const CGFloat TGCallInfoNormalStatusFontSize = 18.0f;
 
 - (void)onPause
 {
-    [_nameLabel shutdownLabel];
 }
 
 - (void)onResume
 {
-    [_nameLabel restartLabel];
 }
 
 - (void)layoutSubviews
 {
+    [_nameLabel sizeToFit];
     _nameLabel.frame = CGRectMake(TGCallInfoNamePadding, 0, self.frame.size.width - TGCallInfoNamePadding * 2, ceil(_nameLabel.frame.size.height));
     
     if (_needsFontUpdate)

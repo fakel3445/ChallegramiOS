@@ -52,7 +52,7 @@
         });
         
         if (photoUrlSmall.length != 0) {
-            [_avatarView loadImage:photoUrlSmall filter:@"circle:75x75" placeholder:placeholder];
+            [_avatarView loadImage:photoUrlSmall filter:(@"circle:75x75") placeholder:placeholder];
         } else {
             [_avatarView loadGroupPlaceholderWithSize:size conversationId:1 title:title placeholder:placeholder];
         }

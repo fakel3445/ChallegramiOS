@@ -109,9 +109,13 @@
 @property (nonatomic, strong, readonly) NSArray *alternativeConnections;
 @property (nonatomic, strong, readonly) NSArray *webrtcConnections;
 @property (nonatomic, strong, readonly) NSString *customParameters;
+@property (nonatomic, readonly) int32_t minLayer;
+@property (nonatomic, readonly) int32_t maxLayer;
+@property (nonatomic, strong, readonly) NSArray *libraryVersions;
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections;
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters;
+- (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters minLayer:(int32_t)minLayer maxLayer:(int32_t)maxLayer libraryVersions:(NSArray *)libraryVersions;
 
 @end
 
@@ -129,9 +133,13 @@
 @property (nonatomic, strong, readonly) NSArray *alternativeConnections;
 @property (nonatomic, strong, readonly) NSArray *webrtcConnections;
 @property (nonatomic, strong, readonly) NSString *customParameters;
+@property (nonatomic, readonly) int32_t minLayer;
+@property (nonatomic, readonly) int32_t maxLayer;
+@property (nonatomic, strong, readonly) NSArray *libraryVersions;
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections;
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters;
+- (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters minLayer:(int32_t)minLayer maxLayer:(int32_t)maxLayer libraryVersions:(NSArray *)libraryVersions;
 
 @end
 

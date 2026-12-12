@@ -1,6 +1,9 @@
 #import "TGVersionCollectionItemView.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
+
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGAppDelegate.h"
 
 @interface TGVersionCollectionItemView ()
@@ -32,6 +35,22 @@
         _versionLabel.numberOfLines = 1;
         _versionLabel.textColor = UIColorRGB(0x6d6d72);
         [self addSubview:_versionLabel];
+        
+        // The version block sits directly on the grouped backdrop, so it is
+        // embossed the same way section footers are in the iOS 6 chrome.
+        if (self.ios6Style)
+        {
+            UIColor *textColor = TGIOS6ThemeGroupedFooterTextColor();
+            UIColor *shadowColor = TGIOS6ThemeGroupedFooterShadowColor();
+            CGSize shadowOffset = TGIOS6ThemeGroupedCaptionShadowOffset();
+            
+            for (UILabel *label in @[_titleLabel, _versionLabel])
+            {
+                label.textColor = textColor;
+                label.shadowColor = shadowColor;
+                label.shadowOffset = shadowOffset;
+            }
+        }
     }
     return self;
 }

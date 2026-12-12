@@ -27,9 +27,13 @@
 
 #import "TGCustomAlertView.h"
 
+#import "TGProxySignals.h"
+
 @interface TGSettingsController () <UITableViewDataSource, UITableViewDelegate, MFMailComposeViewControllerDelegate>
 
 @property (nonatomic, strong) NSMutableArray *sectionList;
+@property (nonatomic, strong) TGSwitchItem *enableProxyItem;
+@property (nonatomic, strong) TGActionMenuItem *proxyServerItem;
 
 @end
 
@@ -43,6 +47,19 @@
         _actionHandle = [[ASHandle alloc] initWithDelegate:self releaseOnMainThread:true];
         
         _sectionList = [[NSMutableArray alloc] init];
+        
+        TGMenuSection *proxySection = [[TGMenuSection alloc] init];
+        proxySection.title = @"2xProxy";
+        [_sectionList addObject:proxySection];
+        
+        _enableProxyItem = [[TGSwitchItem alloc] initWithTitle:@"Enable 2xVPN - Proxy"];
+        _enableProxyItem.isOn = [TGProxySignals is2xProxyEnabled];
+        _enableProxyItem.action = @selector(toggle2xProxy);
+        [proxySection.items addObject:_enableProxyItem];
+        
+        _proxyServerItem = [[TGActionMenuItem alloc] initWithTitle:@"Select Server (Auto: Lowest Ping)"];
+        _proxyServerItem.action = @selector(selectProxyServer);
+        [proxySection.items addObject:_proxyServerItem];
         
 #ifndef EXTERNAL_INTERNAL_RELEASE
         TGMenuSection *sessionSection = [[TGMenuSection alloc] init];
@@ -67,6 +84,10 @@
         disableBackgroundItem.isOn = TGAppDelegateInstance.disableBackgroundMode;
         disableBackgroundItem.action = @selector(switchDisableBackground);
         [accountSection.items addObject:disableBackgroundItem];
+        
+        TGActionMenuItem *sponsorItem = [[TGActionMenuItem alloc] initWithTitle:@"SPONSOR: @RealPetuh"];
+        sponsorItem.action = @selector(sponsorPressed);
+        [accountSection.items addObject:sponsorItem];
 #endif
         
         TGMenuSection *miscSection = [[TGMenuSection alloc] init];
@@ -527,6 +548,47 @@
 - (void)switchDisableBackground
 {
     TGAppDelegateInstance.disableBackgroundMode = !TGAppDelegateInstance.disableBackgroundMode;
+}
+
+- (void)sponsorPressed
+{
+    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://t.me/RealPetuh"]];
+}
+
+- (void)tgSettingsReloadTable
+{
+    if ([self.view isKindOfClass:[UITableView class]])
+    {
+        [(UITableView *)self.view reloadData];
+        return;
+    }
+    for (UIView *subview in self.view.subviews)
+    {
+        if ([subview isKindOfClass:[UITableView class]])
+        {
+            [(UITableView *)subview reloadData];
+            return;
+        }
+    }
+}
+
+- (void)toggle2xProxy
+{
+    [TGProxySignals set2xProxyEnabled:_enableProxyItem.isOn];
+    [self tgSettingsReloadTable];
+}
+
+- (void)selectProxyServer
+{
+    if (![TGProxySignals is2xProxyEnabled])
+        return;
+    
+    [TGProxySignals showServerSelectionFromController:self completion:^(NSString *selectedServer) {
+        if (selectedServer != nil) {
+            _proxyServerItem.title = [NSString stringWithFormat:@"Server: %@", selectedServer];
+            [self tgSettingsReloadTable];
+        }
+    }];
 }
 
 - (void)actorCompleted:(int)resultCode path:(NSString *)path result:(id)__unused result

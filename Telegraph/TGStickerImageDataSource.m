@@ -334,18 +334,22 @@ static void TGStickerCompleteLoadTask()
     NSString *filePath = [fileDirectory stringByAppendingPathComponent:args[@"fileName"]];
     if ([[NSFileManager defaultManager] fileExistsAtPath:filePath isDirectory:NULL])
         return true;
-
+    
     if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"cached.bin"] isDirectory:NULL])
         return true;
-
-    if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail.cached.bin"] isDirectory:NULL])
-        return true;
-
-    if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail"] isDirectory:NULL])
-        return true;
-
-    if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail-high"] isDirectory:NULL])
-        return true;
+    
+    bool isAnimatedSticker = [args[@"fileName"] hasSuffix:@".tgs"];
+    if (!isAnimatedSticker)
+    {
+        if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail.cached.bin"] isDirectory:NULL])
+            return true;
+        
+        if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail"] isDirectory:NULL])
+            return true;
+        
+        if ([[NSFileManager defaultManager] fileExistsAtPath:[fileDirectory stringByAppendingPathComponent:@"thumbnail-high"] isDirectory:NULL])
+            return true;
+    }
     
     return false;
 }
@@ -377,6 +381,29 @@ static void TGStickerCompleteLoadTask()
     return nil;
 }
 
+/*
+ * True for an animated sticker payload (.tgs): gzipped Lottie JSON rather than
+ * WebP. Sniffing the gzip magic is more reliable than trusting the file name,
+ * which is absent for some inline results.
+ */
+static bool TGStickerImageIsAnimatedStickerFile(NSString *filePath, NSString *fileName)
+{
+    if ([[fileName pathExtension] caseInsensitiveCompare:@"tgs"] == NSOrderedSame)
+        return true;
+
+    NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:filePath];
+    if (handle == nil)
+        return false;
+
+    NSData *header = [handle readDataOfLength:2];
+    [handle closeFile];
+
+    if (header.length < 2)
+        return false;
+
+    const uint8_t *bytes = header.bytes;
+    return bytes[0] == 0x1f && bytes[1] == 0x8b;
+}
 - (TGDataResource *)loadDataSyncWithUri:(NSString *)uri canWait:(bool)canWait acceptPartialData:(bool)__unused acceptPartialData asyncTaskId:(__autoreleasing id *)__unused asyncTaskId progress:(void (^)(float))__unused progress partialCompletion:(void (^)(TGDataResource *))__unused partialCompletion completion:(void (^)(TGDataResource *))__unused completion
 {
     if (uri == nil)
@@ -425,6 +452,7 @@ static void TGStickerCompleteLoadTask()
     
     UIImage *thumbnailSourceImage = nil;
     bool lowQualityThumbnail = false;
+    bool isAnimatedSticker = false;
     
     NSString *filePath = [fileDirectory stringByAppendingPathComponent:args[@"fileName"]];
     NSString *thumbnailPath = [fileDirectory stringByAppendingPathComponent:@"thumbnail"];
@@ -447,11 +475,20 @@ static void TGStickerCompleteLoadTask()
         {
             if ([[NSFileManager defaultManager] fileExistsAtPath:filePath isDirectory:NULL])
             {
-                __autoreleasing NSData *compressedData = nil;
-                image = [UIImage convertFromWebP:filePath compressedData:&compressedData error:nil];
-                
-                if (compressedData != nil)
-                    [compressedData writeToFile:cachedFilePath atomically:true];
+                if (TGStickerImageIsAnimatedStickerFile(filePath, args[@"fileName"]))
+                {
+                    // Lottie payload: there is nothing to decode as a bitmap, so
+                    // fall through to the thumbnail below.
+                    isAnimatedSticker = true;
+                }
+                else
+                {
+                    __autoreleasing NSData *compressedData = nil;
+                    image = [UIImage convertFromWebP:filePath compressedData:&compressedData error:nil];
+                    
+                    if (compressedData != nil)
+                        [compressedData writeToFile:cachedFilePath atomically:true];
+                }
             }
         }
     }
@@ -496,8 +533,10 @@ static void TGStickerCompleteLoadTask()
             }
         }
         
-        if (![args[@"inhibitBlur"] boolValue])
+        if (![args[@"inhibitBlur"] boolValue] && !isAnimatedSticker)
             image = TGBlurredAlphaImage(image, CGSizeMake(size.width / 2.0f, size.height / 2.0f));
+        else if (isAnimatedSticker)
+            lowQualityThumbnail = false;
     }
     
     thumbnailSourceImage = image;

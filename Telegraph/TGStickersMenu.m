@@ -166,7 +166,13 @@ const int64_t TGStickersBultinPackIdentifier = 1842540969984001;
     }
     
     SSignal *combinedSignal = nil;
-    if (stickerPack != nil)
+    /*
+     * A pack coming from a list only carries its metadata: messages.getAllStickers
+     * returns sets without documents, so using it directly leaves the preview
+     * grid empty. Only a pack that already has stickers can be shown as is;
+     * otherwise the full set is fetched by reference.
+     */
+    if (stickerPack != nil && stickerPack.documents.count != 0)
     {
         bool isInstalled = false;
         if (stickerPack.isMask) {
@@ -178,6 +184,10 @@ const int64_t TGStickersBultinPackIdentifier = 1842540969984001;
     }
     else
     {
+        /*
+         * The spinner keeps running until the real set arrives; binding the
+         * metadata-only pack here would stop it and show an empty grid.
+         */
         combinedSignal = [SSignal combineSignals:@[ [TGStickersSignals cachedStickerPack:packReference], [[TGStickersSignals stickerPacks] take:1], [[TGMaskStickersSignals stickerPacks] take:1] ]];
         combinedSignal = [combinedSignal map:^NSDictionary *(NSArray *values)
         {

@@ -30,6 +30,16 @@
 
 @property (nonatomic, strong) id boundItem;
 
+/*
+ * Opacity of the binding container, i.e. of the message content itself.
+ *
+ * Exposed separately from -alpha because the iOS 6 tall-cell workaround below
+ * force-restores the visibility chain, and it has to restore this value rather
+ * than a hardcoded 1.0. Used to render messages that were deleted remotely but
+ * kept locally as semi-transparent.
+ */
+@property (nonatomic) CGFloat contentAlpha;
+
 - (void)relativeBoundsUpdated:(CGRect)bounds;
 
 - (void)setEditing:(bool)editing animated:(bool)animated viewStorage:(TGModernViewStorage *)viewStorage;

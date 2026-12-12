@@ -59,7 +59,7 @@ public:
         nativeObject = nil;
     }
     
-    const TLConstructedValue & operator=(TLConstructedValue & other)
+    TLConstructedValue & operator=(const TLConstructedValue & other)
     {
         if (&other != this)
         {

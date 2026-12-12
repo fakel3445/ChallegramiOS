@@ -1,6 +1,7 @@
 #import "TGPresentationAssets.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 #import "TGRoundMessageViewModel.h"
 
@@ -8,18 +9,12 @@
 
 static bool TGClassicIOS6StyleEnabled(void)
 {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:@"TGClassicIOS6Style"];
+    return TGIOS6ThemeEnabled();
 }
 
 static UIImage *TGClassicIOS6ResourceImage(NSString *name)
 {
-    CGFloat scale = [UIScreen mainScreen].scale;
-    NSString *resourceName = scale > 1.5f ? [name stringByAppendingString:@"@2x"] : name;
-    NSString *path = [[NSBundle mainBundle] pathForResource:resourceName ofType:@"png" inDirectory:@"ClassicIOS6"];
-    UIImage *image = path.length == 0 ? nil : [UIImage imageWithContentsOfFile:path];
-    if (image != nil && scale > 1.5f && image.CGImage != NULL)
-        image = [UIImage imageWithCGImage:image.CGImage scale:2.0f orientation:UIImageOrientationUp];
-    return image;
+    return TGIOS6ThemeImageNamed(name);
 }
 
 static UIImage *TGChatsLockBitmapImage(CGSize size, UIColor *color, bool top, bool active)

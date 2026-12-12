@@ -151,7 +151,7 @@
                 _avatarView.fadeTransitionDuration = 0.3;
                 if (![user.photoFullUrlSmall isEqualToString:_avatarView.currentUrl])
                 {
-                    [_avatarView loadImage:user.photoFullUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                    [_avatarView loadImage:user.photoFullUrlSmall filter:@"circle:45x45" placeholder:placeholder];
                 }
             }
             else
@@ -235,7 +235,7 @@
                     _avatarView.fadeTransitionDuration = 0.3;
                     if (![conversation.chatPhotoFullSmall isEqualToString:_avatarView.currentUrl])
                     {
-                        [_avatarView loadImage:conversation.chatPhotoFullSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                        [_avatarView loadImage:conversation.chatPhotoFullSmall filter:@"circle:45x45" placeholder:placeholder];
                     }
                 }
                 else
@@ -250,18 +250,18 @@
         TGUser *user = (TGUser *)peer;
         _peerId = user.uid;
         
-        if (user.photoUrlSmall.length != 0)
-        {
-            _avatarView.fadeTransitionDuration = 0.3;
-            if (![user.photoFullUrlSmall isEqualToString:_avatarView.currentUrl])
+if (user.photoUrlSmall.length != 0)
             {
-                [_avatarView loadImage:user.photoFullUrlSmall filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                _avatarView.fadeTransitionDuration = 0.3;
+                if (![user.photoFullUrlSmall isEqualToString:_avatarView.currentUrl])
+                {
+                    [_avatarView loadImage:user.photoFullUrlSmall filter:@"circle:45x45" placeholder:placeholder];
+                }
             }
-        }
-        else
-        {
-            [_avatarView loadUserPlaceholderWithSize:CGSizeMake(diameter, diameter) uid:user.uid firstName:user.firstName lastName:user.lastName placeholder:placeholder];
-        }
+            else
+            {
+                [_avatarView loadUserPlaceholderWithSize:CGSizeMake(diameter, diameter) uid:user.uid firstName:user.firstName lastName:user.lastName placeholder:placeholder];
+            }
         
         title = user.displayName;
         

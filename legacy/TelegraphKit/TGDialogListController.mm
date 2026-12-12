@@ -1,6 +1,10 @@
 #import "TGDialogListController.h"
+#import "TGCommon.h"
+
+#import "../../OnegramRuntime/OGRuntime.h"
 
 #import "../../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
+#import "../../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 #import "TGDialogListCompanion.h"
 
@@ -101,9 +105,14 @@
 #import "TGProxySignals.h"
 
 #import "TGPresentation.h"
+#import "../../Telegraph/TLUser$modernUser.h"
 #import "TGDocumentMediaAttachment+Telegraph.h"
 #import "../../legacy/TL/TLMetaRpc.h"
 #import "../../legacy/TL/NSOutputStream+TL.h"
+#import <math.h>
+#import <inttypes.h>
+#import "../../legacy/TL/TLmessages_PeerDialogs.h"
+#import "../../Telegraph/TGTelegraphDialogListCompanion.h"
 
 static const int32_t TGIOS6VectorConstructor = (int32_t)0x1cb5c415;
 
@@ -129,6 +138,181 @@ static const int32_t TGIOS6VectorConstructor = (int32_t)0x1cb5c415;
 - (id<TLObject>)TLdeserialize:(NSInputStream *)__unused is signature:(int32_t)__unused signature environment:(id<TLSerializationEnvironment>)__unused environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)__unused error { return nil; }
 @end
 
+static UIImage *TGDialogListCreateBrandedFolderButtonImage(bool highlighted)
+{
+    CGSize size = CGSizeMake(29.0f, 27.0f);
+    UIGraphicsBeginImageContextWithOptions(size, false, 0.0f);
+    CGContextRef context = UIGraphicsGetCurrentContext();
+    CGRect rect = CGRectInset(CGRectMake(0.0f, 0.0f, size.width, size.height), 0.5f, 0.5f);
+    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:13.0f];
+
+    CGContextSaveGState(context);
+    [path addClip];
+
+    CGFloat top = highlighted ? 0.60f : 0.68f;
+    CGFloat middle = highlighted ? 0.53f : 0.62f;
+    CGFloat bottom = highlighted ? 0.48f : 0.57f;
+    CGFloat components[] = {
+        top, top, top, 1.0f,
+        middle, middle, middle, 1.0f,
+        bottom, bottom, bottom, 1.0f
+    };
+    CGFloat locations[] = {0.0f, 0.52f, 1.0f};
+    CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+    CGGradientRef gradient = CGGradientCreateWithColorComponents(colorSpace, components, locations, 3);
+    CGContextDrawLinearGradient(context, gradient, CGPointMake(0.0f, rect.origin.y), CGPointMake(0.0f, CGRectGetMaxY(rect)), 0);
+    CGGradientRelease(gradient);
+
+    CGFloat glossComponents[] = {
+        1.0f, 1.0f, 1.0f, highlighted ? 0.15f : 0.28f,
+        1.0f, 1.0f, 1.0f, 0.02f
+    };
+    CGFloat glossLocations[] = {0.0f, 1.0f};
+    CGGradientRef glossGradient = CGGradientCreateWithColorComponents(colorSpace, glossComponents, glossLocations, 2);
+    CGContextDrawLinearGradient(context, glossGradient, CGPointMake(0.0f, 1.0f), CGPointMake(0.0f, 13.0f), 0);
+    CGGradientRelease(glossGradient);
+    CGColorSpaceRelease(colorSpace);
+    CGContextRestoreGState(context);
+
+    CGContextSetStrokeColorWithColor(context, UIColorRGB(highlighted ? 0x5a5a5a : 0x666666).CGColor);
+    CGContextSetLineWidth(context, 1.0f);
+    [path stroke];
+
+    UIBezierPath *innerPath = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(rect, 1.0f, 1.0f) cornerRadius:12.0f];
+    CGContextSetStrokeColorWithColor(context, UIColorRGBA(0xffffff, highlighted ? 0.12f : 0.22f).CGColor);
+    CGContextSetLineWidth(context, 0.5f);
+    [innerPath stroke];
+
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return [image stretchableImageWithLeftCapWidth:14 topCapHeight:13];
+}
+
+static UIImage *TGDialogListBrandedFolderButtonImage(bool highlighted)
+{
+    if (highlighted)
+    {
+        static UIImage *image = nil;
+        static dispatch_once_t onceToken;
+        dispatch_once(&onceToken, ^
+        {
+            image = TGDialogListCreateBrandedFolderButtonImage(true);
+        });
+        return image;
+    }
+
+    static UIImage *image = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        image = TGDialogListCreateBrandedFolderButtonImage(false);
+    });
+    return image;
+}
+
+@interface TGTelegraphDialogListCompanion (TGIOS6FoldersInternal)
+- (void)initializeDialogListData:(TGConversation *)conversation customUser:(TGUser *)customUser selfUser:(TGUser *)selfUser;
+@end
+
+@interface TGGroupManagementSignals (TGIOS6FolderHydration)
++ (SSignal *)processedDialogs:(TLmessages_PeerDialogs *)result peerId:(int64_t)peerId;
+@end
+
+@class TGDialogListController;
+
+@interface TGDialogListControllerReference : NSObject
+{
+    NSCondition *_condition;
+    __weak TGDialogListController *_value;
+    NSUInteger _activeCallbacks;
+}
+
+- (void)setValue:(TGDialogListController *)value;
+- (void)withValue:(void (^)(void *value))block;
+- (void)invalidate;
+
+@end
+
+@implementation TGDialogListControllerReference
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self != nil)
+        _condition = [[NSCondition alloc] init];
+    return self;
+}
+
+- (void)setValue:(TGDialogListController *)value
+{
+    [_condition lock];
+    _value = value;
+    [_condition unlock];
+}
+
+- (void)withValue:(void (^)(void *value))block
+{
+    if (block == nil)
+        return;
+
+    void *value = NULL;
+    [_condition lock];
+    __attribute__((objc_precise_lifetime)) __strong TGDialogListController *currentValue = _value;
+    if (currentValue != nil)
+    {
+        _activeCallbacks++;
+        value = (__bridge void *)currentValue;
+    }
+    [_condition unlock];
+
+    if (value != NULL)
+    {
+        @try
+        {
+            block(value);
+        }
+        @finally
+        {
+            [_condition lock];
+            if (_activeCallbacks != 0)
+                _activeCallbacks--;
+            if (_activeCallbacks == 0)
+                [_condition broadcast];
+            [_condition unlock];
+        }
+    }
+}
+
+- (void)invalidate
+{
+    [_condition lock];
+    _value = nil;
+    while (_activeCallbacks != 0)
+        [_condition wait];
+    [_condition unlock];
+}
+
+@end
+
+@interface TGIOS6GetDialogFiltersRequest : TLMetaRpc
+@end
+
+@implementation TGIOS6GetDialogFiltersRequest
+- (Class)responseClass { return [NSObject class]; }
+- (int)impliedResponseSignature { return (int32_t)0x2ad93719; }
+- (int)layerVersion { return 181; }
+- (int32_t)TLconstructorSignature { return (int32_t)0xefd48c89; }
+- (int32_t)TLconstructorName { return -1; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values { }
+- (void)TLserialize:(NSOutputStream *)__unused os { }
+@end
+
+static bool TGDialogListClassicIOS6DarkStyle(TGPresentation *presentation)
+{
+    return [TGPresentation classicIOS6Style] && presentation.pallete.isDark;
+}
+
 static UIColor *TGDialogListNavigationTitleColor(TGPresentation *presentation)
 {
     return [TGPresentation classicIOS6Style] ? [UIColor whiteColor] : presentation.pallete.navigationTitleColor;
@@ -136,7 +320,7 @@ static UIColor *TGDialogListNavigationTitleColor(TGPresentation *presentation)
 
 static UIColor *TGDialogListNavigationSubtitleColor(TGPresentation *presentation)
 {
-    return [TGPresentation classicIOS6Style] ? UIColorRGB(0xd7e4f0) : presentation.pallete.navigationSubtitleColor;
+    return [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarSubtitleColor() : presentation.pallete.navigationSubtitleColor;
 }
 #import "TGPreviewPresentationHelper.h"
 
@@ -144,6 +328,8 @@ static bool _debugDoNotJump = false;
 
 static int64_t lastAppearedConversationId = 0;
 static NSString *const TGIOS6ArchiveHeaderItem = @"TGIOS6ArchiveHeaderItem";
+static NSString *const TGIOS6NewChatListGesturesKey = @"TGIOS6NewChatListGestures";
+static NSString *const TGIOS6NewChatListGesturesChangedNotification = @"TGIOS6NewChatListGesturesChanged";
 
 static UIImage *TGIOS6CenteredScaledBarIcon(UIImage *image, CGFloat scale)
 {
@@ -167,7 +353,7 @@ static UIImage *TGIOS6CenteredScaledBarIcon(UIImage *image, CGFloat scale)
 
 @end
 
-@interface TGDialogListController () <TGViewControllerNavigationBarAppearance, UITableViewDelegate, UITableViewDataSource, TGSearchDisplayMixinDelegate, TGCreateContactControllerDelegate, TGKeyCommandResponder>
+@interface TGDialogListController () <TGViewControllerNavigationBarAppearance, UITableViewDelegate, UITableViewDataSource, TGSearchDisplayMixinDelegate, TGCreateContactControllerDelegate, TGKeyCommandResponder, UIGestureRecognizerDelegate>
 {
     std::map<int64_t, NSString *> _usersTypingInConversation;
     
@@ -223,10 +409,67 @@ static UIImage *TGIOS6CenteredScaledBarIcon(UIImage *image, CGFloat scale)
     TGDialogListState _state;
     
     bool _needsUpdate;
+    TGDialogListControllerReference *_ios6LifetimeReference;
     bool _ios6ArchiveExpanded;
     bool _ios6ArchiveRefreshRequested;
     bool _ios6ArchiveItemsLoadRequested;
     NSSet *_ios6ArchivePeerIds;
+    /*
+     * The Archive/Chats button is kept alive instead of being rebuilt: see
+     * -ios6ArchiveBarButtonItem.
+     */
+    UIBarButtonItem *_ios6ArchiveBarButtonItem;
+    UIButton *_ios6ArchiveBarButton;
+    /* Which chrome the cached button was built for. */
+    bool _ios6ArchiveBarButtonIsClassic;
+    /* Item currently installed in the bar, so it is not re-installed. */
+    __weak UIBarButtonItem *_ios6InstalledLeftBarButtonItem;
+    NSArray *_ios6DialogFilters;
+    int32_t _ios6SelectedDialogFilterId;
+    SMetaDisposable *_ios6DialogFiltersDisposable;
+    SMetaDisposable *_ios6FolderPeerHydrationDisposable;
+    NSMutableArray *_ios6FolderPeerHydrationQueue;
+    bool _ios6FolderPeerHydrationActive;
+    bool _ios6FolderPeerHydrationReconcileScheduled;
+    int _ios6FolderPeerHydrationLoaded;
+    int _ios6FolderPeerHydrationFailed;
+    NSUInteger _ios6FolderPeerHydrationBatchSize;
+    NSMutableDictionary *_ios6FolderPeerHydrationRetryCounts;
+    NSTimeInterval _ios6DialogFiltersLastRefreshTime;
+    int _ios6DialogFiltersAuthorizationRetryCount;
+    bool _ios6DialogFiltersAuthorizationRetryScheduled;
+    int _ios6DialogFiltersNetworkRetryCount;
+    bool _ios6DialogFiltersNetworkRetryScheduled;
+    UIScrollView *_ios6FolderTabsScrollView;
+    UIView *_ios6FolderTabsView;
+    UIView *_ios6FolderTabsSeparatorView;
+    UILabel *_ios6FolderEmptyLabel;
+    UIPanGestureRecognizer *_ios6FolderPanGestureRecognizer;
+    UILongPressGestureRecognizer *_ios6ChatActionsLongPressRecognizer;
+    UIImageView *_ios6FolderSwipeSourceView;
+    UIImageView *_ios6FolderSwipeTabsView;
+    UIView *_ios6FolderSwipeIndicatorView;
+    NSInteger _ios6FolderSwipeSourceIndex;
+    NSInteger _ios6FolderSwipeTargetIndex;
+    int32_t _ios6FolderSwipeSourceFilterId;
+    int32_t _ios6FolderSwipeTargetFilterId;
+    CGPoint _ios6FolderSwipeSourceContentOffset;
+    CGRect _ios6FolderSwipeContentFrame;
+    CGRect _ios6FolderSwipeSourceIndicatorFrame;
+    CGRect _ios6FolderSwipeTargetIndicatorFrame;
+    CGFloat _ios6FolderSwipeTargetOffset;
+    bool _ios6FolderSwipeActive;
+    bool _ios6FolderSwipeFinishing;
+    bool _ios6FolderSwipePreviousViewClipsToBounds;
+    NSArray *_ios6AllDialogItems;
+    NSTimeInterval _ios6AllDialogItemsLastRefreshTime;
+    bool _ios6AllDialogItemsLoading;
+    bool _ios6LazyLoadScheduled;
+    NSArray *_ios6VisibleListCache;
+    int32_t _ios6VisibleListCacheFilterId;
+    NSString *_ios6FolderTabsStateKey;
+    bool _ios6FolderTabsUpdatePending;
+    bool _dialogListFastScrolling;
 }
 
 @property (nonatomic, strong) TGSearchBar *searchBar;
@@ -268,6 +511,25 @@ static UIImage *TGIOS6CenteredScaledBarIcon(UIImage *image, CGFloat scale)
 @property (nonatomic, copy) void (^toggleReadConversation)(int64_t, bool);
 @property (nonatomic, copy) void (^toggleArchiveConversation)(int64_t, bool);
 
+- (void)ios6SynchronizeDialogStateForce:(bool)force;
+- (void)ios6ScheduleFolderPeerHydrationReconciliation;
+- (void)ios6AuthorizationReady:(NSNotification *)notification;
+- (bool)ios6NewChatListGesturesEnabled;
+- (void)ios6UpdateNewChatListGesturesState;
+- (void)ios6NewChatListGesturesChanged:(NSNotification *)notification;
+- (NSInteger)ios6SelectedDialogFilterIndex;
+- (void)ios6SelectDialogFilterAtIndex:(NSInteger)index;
+- (void)ios6CompleteDialogFilterSelectionAtIndex:(NSInteger)index;
+- (CGRect)ios6FolderSwipeTabsRect;
+- (CGRect)ios6FolderSwipeContentRect;
+- (UIImage *)ios6FolderSwipeSnapshotForRect:(CGRect)rect;
+- (void)ios6BeginFolderSwipeToIndex:(NSInteger)targetIndex translation:(CGPoint)translation;
+- (void)ios6UpdateFolderSwipeWithTranslation:(CGPoint)translation;
+- (void)ios6FinishFolderSwipeCommit:(bool)commit velocity:(CGPoint)velocity;
+- (void)ios6CancelFolderSwipeImmediately;
+- (void)ios6FolderPanGesture:(UIPanGestureRecognizer *)recognizer;
+- (void)ios6ChatActionsLongPress:(UILongPressGestureRecognizer *)recognizer;
+
 @end
 
 NSString *authorNameYou = @"  __TGLocalized__YOU";
@@ -308,6 +570,17 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
         
         _listModel = [[NSMutableArray alloc] init];
         
+        _ios6LifetimeReference = [[TGDialogListControllerReference alloc] init];
+        [_ios6LifetimeReference setValue:self];
+        _ios6DialogFilters = @[];
+        _ios6AllDialogItems = @[];
+        _ios6VisibleListCacheFilterId = INT32_MIN;
+        _ios6SelectedDialogFilterId = (int32_t)[[NSUserDefaults standardUserDefaults] integerForKey:@"TGIOS6SelectedDialogFilterId"];
+        _ios6DialogFiltersDisposable = [[SMetaDisposable alloc] init];
+        _ios6FolderPeerHydrationDisposable = [[SMetaDisposable alloc] init];
+        _ios6FolderPeerHydrationQueue = [[NSMutableArray alloc] init];
+        _ios6FolderPeerHydrationRetryCounts = [[NSMutableDictionary alloc] init];
+        
         _reusableSectionHeaders = [[NSArray alloc] initWithObjects:[[NSMutableArray alloc] init], [[NSMutableArray alloc] init], nil];
         
         _dialogListCompanion = companion;
@@ -318,6 +591,9 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
         _willEnterForegroundProxy = [[TGObserverProxy alloc] initWithTarget:self targetSelector:@selector(willEnterForeground:) name:UIApplicationWillEnterForegroundNotification];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(ios6ArchivePeerIdsUpdated:) name:@"TGIOS6ArchivePeerIdsUpdated" object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(ios6ClearChatCacheRequested:) name:@"TGIOS6ClearChatListCacheRequested" object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(ios6DialogFiltersUpdated:) name:@"TGIOS6DialogFiltersUpdated" object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(ios6AuthorizationReady:) name:TGAuthorizationReadyNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(ios6NewChatListGesturesChanged:) name:TGIOS6NewChatListGesturesChangedNotification object:nil];
         
         _doNotHideSearchAutomatically = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad;
         
@@ -538,8 +814,14 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
 
 - (void)dealloc
 {
+    [_ios6LifetimeReference invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:@"TGIOS6ArchivePeerIdsUpdated" object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:@"TGIOS6ClearChatListCacheRequested" object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:@"TGIOS6DialogFiltersUpdated" object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:TGAuthorizationReadyNotification object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:TGIOS6NewChatListGesturesChangedNotification object:nil];
+    [_ios6DialogFiltersDisposable dispose];
+    [_ios6FolderPeerHydrationDisposable dispose];
     [_actionHandle reset];
     [ActionStageInstance() removeWatcher:self];
     
@@ -637,7 +919,7 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
         _titleStatusLabel.clipsToBounds = false;
         _titleStatusLabel.backgroundColor = [UIColor clearColor];
         _titleStatusLabel.textColor = TGDialogListNavigationTitleColor(_presentation);
-        _titleStatusLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+        _titleStatusLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
         _titleStatusLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
         _titleStatusLabel.font = TGBoldSystemFontOfSize(16.0f);
         [_titleContainer addSubview:_titleStatusLabel];
@@ -671,10 +953,58 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
     }
 }
 
+/*
+ * Left "Archive" / "Chats" button.
+ *
+ * The item is created once and only its title is updated afterwards. Building a
+ * fresh UIBarButtonItem on every toggle is what produced the overlapping
+ * buttons: -updateBarButtonItemsAnimated: is called from several places
+ * (toggle, list reload, peer-id refresh, editing mode) and an animated
+ * -setLeftBarButtonItem: keeps the outgoing view in the bar for the duration of
+ * its cross-fade. Two updates in quick succession therefore left the previous
+ * button on screen under the new one - visible as a large button with a small
+ * one drawn over it, with the stale title.
+ *
+ * Reusing one item also means the animated setter has nothing to cross-fade,
+ * because the item is identical to the one already installed.
+ */
 - (UIBarButtonItem *)ios6ArchiveBarButtonItem
 {
-    if ([TGPresentation classicIOS6Style])
-        return [[UIBarButtonItem alloc] initWithTitle:(_ios6ArchiveExpanded ? @"Chats" : @"Archive") style:UIBarButtonItemStyleBordered target:self action:@selector(archiveButtonPressed:)];
+    NSString *title = _ios6ArchiveExpanded ? @"Chats" : @"Archive";
+    bool classicStyle = [TGPresentation classicIOS6Style];
+    
+    // Switching the chrome changes which kind of button is used, so the cached
+    // one is dropped rather than retitled.
+    if (_ios6ArchiveBarButtonItem != nil && _ios6ArchiveBarButtonIsClassic != classicStyle)
+    {
+        _ios6ArchiveBarButtonItem = nil;
+        _ios6ArchiveBarButton = nil;
+    }
+    
+    if (_ios6ArchiveBarButtonItem != nil)
+    {
+        // A custom-view button carries its title on the button, not on the item.
+        if (_ios6ArchiveBarButton != nil)
+        {
+            [_ios6ArchiveBarButton setTitle:title forState:UIControlStateNormal];
+            [_ios6ArchiveBarButton setTitleColor:self.presentation.pallete.navigationButtonColor forState:UIControlStateNormal];
+            [_ios6ArchiveBarButton setTitleColor:[self.presentation.pallete.navigationButtonColor colorWithAlphaComponent:0.4f] forState:UIControlStateHighlighted];
+        }
+        else
+        {
+            _ios6ArchiveBarButtonItem.title = title;
+        }
+        
+        return _ios6ArchiveBarButtonItem;
+    }
+    
+    _ios6ArchiveBarButtonIsClassic = classicStyle;
+    
+    if (classicStyle)
+    {
+        _ios6ArchiveBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:title style:UIBarButtonItemStyleBordered target:self action:@selector(archiveButtonPressed:)];
+        return _ios6ArchiveBarButtonItem;
+    }
 
     if (iosMajorVersion() >= 7)
     {
@@ -682,14 +1012,18 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
         button.frame = CGRectMake(0.0f, 0.0f, 70.0f, 44.0f);
         button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
         button.titleLabel.font = TGSystemFontOfSize(17.0f);
-        [button setTitle:(_ios6ArchiveExpanded ? @"Chats" : @"Archive") forState:UIControlStateNormal];
+        [button setTitle:title forState:UIControlStateNormal];
         [button setTitleColor:self.presentation.pallete.navigationButtonColor forState:UIControlStateNormal];
         [button setTitleColor:[self.presentation.pallete.navigationButtonColor colorWithAlphaComponent:0.4f] forState:UIControlStateHighlighted];
         [button addTarget:self action:@selector(archiveButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-        return [[UIBarButtonItem alloc] initWithCustomView:button];
+        
+        _ios6ArchiveBarButton = button;
+        _ios6ArchiveBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:button];
+        return _ios6ArchiveBarButtonItem;
     }
 
-    return [[UIBarButtonItem alloc] initWithTitle:(_ios6ArchiveExpanded ? @"Chats" : @"Archive") style:UIBarButtonItemStylePlain target:self action:@selector(archiveButtonPressed:)];
+    _ios6ArchiveBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:title style:UIBarButtonItemStylePlain target:self action:@selector(archiveButtonPressed:)];
+    return _ios6ArchiveBarButtonItem;
 }
 
 - (UIBarButtonItem *)controllerLeftBarButtonItem
@@ -938,7 +1272,7 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
     _titleLabel = [[UILabel alloc] init];
     _titleLabel.backgroundColor = [UIColor clearColor];
     _titleLabel.textColor = TGDialogListNavigationTitleColor(self.presentation);
-    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
     _titleLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
     _titleLabel.font = TGBoldSystemFontOfSize(17.0f);
     _titleLabel.text = TGLocalized(@"DialogList.Title");
@@ -1054,17 +1388,80 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
     
     [self.view addSubview:_tableView];
     
+    _ios6FolderPanGestureRecognizer = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(ios6FolderPanGesture:)];
+    _ios6FolderPanGestureRecognizer.delegate = self;
+    _ios6FolderPanGestureRecognizer.maximumNumberOfTouches = 1;
+    _ios6FolderPanGestureRecognizer.cancelsTouchesInView = false;
+    [self.view addGestureRecognizer:_ios6FolderPanGestureRecognizer];
+    if ([_tableView respondsToSelector:@selector(panGestureRecognizer)])
+        [_tableView.panGestureRecognizer requireGestureRecognizerToFail:_ios6FolderPanGestureRecognizer];
+
+    _ios6ChatActionsLongPressRecognizer = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(ios6ChatActionsLongPress:)];
+    _ios6ChatActionsLongPressRecognizer.minimumPressDuration = 0.45;
+    _ios6ChatActionsLongPressRecognizer.cancelsTouchesInView = true;
+    [_tableView addGestureRecognizer:_ios6ChatActionsLongPressRecognizer];
+
+    [self ios6UpdateNewChatListGesturesState];
+
+    _ios6FolderTabsView = [[UIView alloc] initWithFrame:CGRectZero];
+    _ios6FolderTabsView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _ios6FolderTabsView.backgroundColor = [TGPresentation classicIOS6Style] ? (TGDialogListClassicIOS6DarkStyle(self.presentation) ? self.presentation.pallete.backgroundColor : UIColorRGB(0xf7f7f7)) : self.presentation.pallete.backgroundColor;
+    _ios6FolderTabsView.hidden = false;
+    _ios6FolderTabsScrollView = [[UIScrollView alloc] initWithFrame:CGRectZero];
+    _ios6FolderTabsScrollView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _ios6FolderTabsScrollView.backgroundColor = [UIColor clearColor];
+    _ios6FolderTabsScrollView.showsHorizontalScrollIndicator = false;
+    _ios6FolderTabsScrollView.showsVerticalScrollIndicator = false;
+    _ios6FolderTabsScrollView.alwaysBounceHorizontal = false;
+    [_ios6FolderTabsView addSubview:_ios6FolderTabsScrollView];
+
+    _ios6FolderTabsSeparatorView = [[UIView alloc] initWithFrame:CGRectZero];
+    _ios6FolderTabsSeparatorView.backgroundColor = [TGPresentation classicIOS6Style] ? (TGDialogListClassicIOS6DarkStyle(self.presentation) ? self.presentation.pallete.barSeparatorColor : UIColorRGB(0xc8c8c8)) : self.presentation.pallete.separatorColor;
+    [_ios6FolderTabsView addSubview:_ios6FolderTabsSeparatorView];
+
+    _ios6FolderEmptyLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    _ios6FolderEmptyLabel.backgroundColor = [UIColor clearColor];
+    _ios6FolderEmptyLabel.textAlignment = NSTextAlignmentCenter;
+    _ios6FolderEmptyLabel.textColor = [TGPresentation classicIOS6Style] ? (TGDialogListClassicIOS6DarkStyle(self.presentation) ? self.presentation.pallete.secondaryTextColor : UIColorRGB(0x8e8e93)) : self.presentation.pallete.secondaryTextColor;
+    _ios6FolderEmptyLabel.font = TGSystemFontOfSize(15.0f);
+    _ios6FolderEmptyLabel.text = @"Нет чатов";
+    _ios6FolderEmptyLabel.hidden = true;
+    _ios6FolderEmptyLabel.userInteractionEnabled = false;
+    [self.view addSubview:_ios6FolderEmptyLabel];
+    
+    _ios6FolderTabsStateKey = nil;
+    _ios6FolderTabsUpdatePending = false;
+    [self ios6UpdateFolderTabs];
+    [self ios6LayoutFolderTabs];
+    [self ios6ReloadDialogFilters:false];
+    
     if (![self _updateControllerInset:false])
         [self controllerInsetUpdated:UIEdgeInsetsZero];
 }
 
 - (void)doUnloadView
 {
+    [self ios6CancelFolderSwipeImmediately];
+
+    if (_ios6FolderPanGestureRecognizer != nil)
+    {
+        _ios6FolderPanGestureRecognizer.delegate = nil;
+        [_ios6FolderPanGestureRecognizer.view removeGestureRecognizer:_ios6FolderPanGestureRecognizer];
+        _ios6FolderPanGestureRecognizer = nil;
+    }
+
     _tableView.delegate = nil;
     _tableView.dataSource = nil;
     _tableView = nil;
     
     _searchBar = nil;
+    _ios6FolderTabsScrollView = nil;
+    _ios6FolderTabsView = nil;
+    _ios6FolderTabsSeparatorView = nil;
+    _ios6FolderEmptyLabel = nil;
+    _ios6FolderTabsStateKey = nil;
+    _ios6FolderTabsUpdatePending = false;
+    _ios6ChatActionsLongPressRecognizer = nil;
     
     _searchMixin.delegate = nil;
     [_searchMixin unload];
@@ -1834,7 +2231,21 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
 
 - (void)updateBarButtonItemsAnimated:(bool)animated
 {
-    [self setLeftBarButtonItem:[self controllerLeftBarButtonItem] animated:animated];
+    /*
+     * The left item is the reused Archive/Chats button (see
+     * -ios6ArchiveBarButtonItem), so once it is installed there is nothing to
+     * cross-fade. Re-installing the same item animated is what allowed two
+     * button views to be in the bar at once, so the animation is only used for
+     * the very first install.
+     */
+    UIBarButtonItem *leftItem = [self controllerLeftBarButtonItem];
+    bool leftItemChanged = leftItem != _ios6InstalledLeftBarButtonItem;
+    if (leftItemChanged)
+    {
+        _ios6InstalledLeftBarButtonItem = leftItem;
+        [self setLeftBarButtonItem:leftItem animated:animated];
+    }
+    
     [self setRightBarButtonItems:[self controllerRightBarButtonItems] animated:animated];
 }
 
@@ -1947,6 +2358,1557 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
     [self ios6LogArchiveDiagnostics:@"peerIds.updated"];
     [self updateBarButtonItemsAnimated:true];
     [_tableView reloadData];
+}
+
+
+- (bool)ios6NewChatListGesturesEnabled
+{
+    if (![[NSUserDefaults standardUserDefaults] boolForKey:TGIOS6NewChatListGesturesKey])
+        return false;
+
+    return [self ios6FoldersAllowed] && !_dialogListCompanion.forwardMode && !_dialogListCompanion.feedChannels;
+}
+
+- (void)ios6UpdateNewChatListGesturesState
+{
+    bool enabled = [self ios6NewChatListGesturesEnabled];
+    _ios6FolderPanGestureRecognizer.enabled = enabled;
+    _ios6ChatActionsLongPressRecognizer.enabled = enabled;
+
+    for (UITableViewCell *cell in _tableView.visibleCells)
+    {
+        if ([cell isKindOfClass:[TGDialogListCell class]])
+            [(TGDialogListCell *)cell setSwipeActionsEnabled:!enabled];
+    }
+}
+
+- (void)ios6NewChatListGesturesChanged:(NSNotification *)__unused notification
+{
+    [self ios6UpdateNewChatListGesturesState];
+    [self reloadData:false];
+}
+
+- (NSInteger)ios6SelectedDialogFilterIndex
+{
+    NSInteger index = 0;
+    for (NSDictionary *filter in _ios6DialogFilters)
+    {
+        if ([filter[@"id"] intValue] == _ios6SelectedDialogFilterId)
+            return index;
+        index++;
+    }
+    return NSNotFound;
+}
+
+- (void)ios6CompleteDialogFilterSelectionAtIndex:(NSInteger)index
+{
+    if (index < 0 || index >= (NSInteger)_ios6DialogFilters.count)
+        return;
+
+    NSDictionary *filter = _ios6DialogFilters[index];
+    int32_t filterId = [filter[@"id"] intValue];
+    if (filterId != _ios6SelectedDialogFilterId)
+        return;
+
+    [[NSUserDefaults standardUserDefaults] setInteger:filterId forKey:@"TGIOS6SelectedDialogFilterId"];
+
+    NSLog(@"FOLDERS select id=%d title=%@", filterId, filter[@"title"]);
+    if (filterId != 0 && [_dialogListCompanion isKindOfClass:[TGTelegraphDialogListCompanion class]])
+    {
+        TGDialogListController *controller = self;
+        if (cpuCoreCount() > 1)
+        {
+            [self ios6RefreshAllDialogItems:false];
+        }
+        else
+        {
+            int32_t selectedFilterId = filterId;
+            TGDispatchAfter(0.25, dispatch_get_main_queue(), ^
+            {
+                if (controller->_ios6SelectedDialogFilterId == selectedFilterId)
+                    [controller ios6RefreshAllDialogItems:false];
+            });
+        }
+        TGDispatchAfter(0.75, dispatch_get_main_queue(), ^
+        {
+            if (controller->_ios6SelectedDialogFilterId == 0)
+                return;
+
+            [controller ios6HydrateExplicitFolderPeers];
+            [(TGTelegraphDialogListCompanion *)controller->_dialogListCompanion ios6PreloadAllDialogsForFolders];
+        });
+    }
+}
+
+- (void)ios6SelectDialogFilterAtIndex:(NSInteger)index
+{
+    if (index < 0 || index >= (NSInteger)_ios6DialogFilters.count || _ios6FolderSwipeActive || _ios6FolderSwipeFinishing)
+        return;
+
+    NSDictionary *filter = _ios6DialogFilters[index];
+    int32_t filterId = [filter[@"id"] intValue];
+    if (filterId == _ios6SelectedDialogFilterId)
+        return;
+
+    _ios6ArchiveExpanded = false;
+    _ios6SelectedDialogFilterId = filterId;
+    _ios6VisibleListCache = nil;
+    _ios6VisibleListCacheFilterId = INT32_MIN;
+
+    [self reloadData:false];
+    [self updateBarButtonItemsAnimated:false];
+    [self resetInitialOffset];
+    [self ios6CompleteDialogFilterSelectionAtIndex:index];
+}
+
+- (CGRect)ios6FolderSwipeTabsRect
+{
+    if (_ios6FolderTabsView == nil || _ios6FolderTabsView.hidden || _ios6FolderTabsView.bounds.size.height < FLT_EPSILON)
+        return CGRectZero;
+
+    CGRect rect = [_ios6FolderTabsView convertRect:_ios6FolderTabsView.bounds toView:self.view];
+    return CGRectIntersection(rect, self.view.bounds);
+}
+
+- (CGRect)ios6FolderSwipeContentRect
+{
+    if (_tableView == nil)
+        return CGRectZero;
+
+    CGRect tableRect = [_tableView.superview convertRect:_tableView.frame toView:self.view];
+    CGRect tabsRect = [self ios6FolderSwipeTabsRect];
+    CGFloat top = CGRectGetMinY(tableRect);
+    if (!CGRectIsEmpty(tabsRect))
+        top = MAX(top, CGRectGetMaxY(tabsRect));
+
+    CGRect rect = CGRectMake(CGRectGetMinX(tableRect), top, CGRectGetWidth(tableRect), CGRectGetMaxY(tableRect) - top);
+    return CGRectIntersection(rect, self.view.bounds);
+}
+
+- (UIImage *)ios6FolderSwipeSnapshotForRect:(CGRect)rect
+{
+    if (CGRectIsEmpty(rect) || rect.size.width < 1.0f || rect.size.height < 1.0f)
+        return nil;
+
+    UIGraphicsBeginImageContextWithOptions(rect.size, true, 0.0f);
+    CGContextRef context = UIGraphicsGetCurrentContext();
+    CGContextTranslateCTM(context, -rect.origin.x, -rect.origin.y);
+    [self.view.layer renderInContext:context];
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return image;
+}
+
+- (void)ios6BeginFolderSwipeToIndex:(NSInteger)targetIndex translation:(CGPoint)translation
+{
+    if (_ios6FolderSwipeActive || _ios6FolderSwipeFinishing || targetIndex < 0 || targetIndex >= (NSInteger)_ios6DialogFilters.count)
+        return;
+
+    NSInteger sourceIndex = [self ios6SelectedDialogFilterIndex];
+    if (sourceIndex == NSNotFound || sourceIndex == targetIndex)
+        return;
+
+    NSDictionary *sourceFilter = _ios6DialogFilters[sourceIndex];
+    NSDictionary *targetFilter = _ios6DialogFilters[targetIndex];
+    int32_t sourceFilterId = [sourceFilter[@"id"] intValue];
+    int32_t targetFilterId = [targetFilter[@"id"] intValue];
+    if (sourceFilterId == targetFilterId)
+        return;
+
+    CGRect tabsRect = [self ios6FolderSwipeTabsRect];
+    CGRect contentRect = [self ios6FolderSwipeContentRect];
+    if (CGRectIsEmpty(tabsRect) || CGRectIsEmpty(contentRect))
+        return;
+
+    UIView *existingIndicator = [_ios6FolderTabsScrollView viewWithTag:6199];
+    bool indicatorWasHidden = existingIndicator.hidden;
+    existingIndicator.hidden = true;
+    UIImage *tabsImage = [self ios6FolderSwipeSnapshotForRect:tabsRect];
+    existingIndicator.hidden = indicatorWasHidden;
+    UIImage *sourceImage = [self ios6FolderSwipeSnapshotForRect:contentRect];
+    if (sourceImage == nil || tabsImage == nil)
+        return;
+
+    UIButton *sourceButton = (UIButton *)[_ios6FolderTabsScrollView viewWithTag:6100 + sourceIndex];
+    UIButton *targetButton = (UIButton *)[_ios6FolderTabsScrollView viewWithTag:6100 + targetIndex];
+    if (![sourceButton isKindOfClass:[UIButton class]] || ![targetButton isKindOfClass:[UIButton class]])
+        return;
+
+    CGRect sourceIndicatorFrame = [sourceButton convertRect:CGRectMake(5.0f, 34.0f, MAX(0.0f, sourceButton.bounds.size.width - 10.0f), 3.0f) toView:self.view];
+    CGRect targetIndicatorFrame = [targetButton convertRect:CGRectMake(5.0f, 34.0f, MAX(0.0f, targetButton.bounds.size.width - 10.0f), 3.0f) toView:self.view];
+    sourceIndicatorFrame = CGRectOffset(sourceIndicatorFrame, -tabsRect.origin.x, -tabsRect.origin.y);
+    targetIndicatorFrame = CGRectOffset(targetIndicatorFrame, -tabsRect.origin.x, -tabsRect.origin.y);
+
+    _ios6FolderSwipeSourceIndex = sourceIndex;
+    _ios6FolderSwipeTargetIndex = targetIndex;
+    _ios6FolderSwipeSourceFilterId = sourceFilterId;
+    _ios6FolderSwipeTargetFilterId = targetFilterId;
+    _ios6FolderSwipeSourceContentOffset = _tableView.contentOffset;
+    _ios6FolderSwipeContentFrame = contentRect;
+    _ios6FolderSwipeSourceIndicatorFrame = sourceIndicatorFrame;
+    _ios6FolderSwipeTargetIndicatorFrame = targetIndicatorFrame;
+    _ios6FolderSwipePreviousViewClipsToBounds = self.view.clipsToBounds;
+    self.view.clipsToBounds = true;
+
+    _ios6FolderSwipeSourceView = [[UIImageView alloc] initWithImage:sourceImage];
+    _ios6FolderSwipeSourceView.frame = contentRect;
+    _ios6FolderSwipeSourceView.userInteractionEnabled = false;
+    [self.view addSubview:_ios6FolderSwipeSourceView];
+
+    _ios6FolderSwipeTabsView = [[UIImageView alloc] initWithImage:tabsImage];
+    _ios6FolderSwipeTabsView.frame = tabsRect;
+    _ios6FolderSwipeTabsView.clipsToBounds = true;
+    _ios6FolderSwipeTabsView.userInteractionEnabled = false;
+    [self.view addSubview:_ios6FolderSwipeTabsView];
+
+    if (![TGPresentation classicIOS6Style])
+    {
+        bool classicStyle = [TGPresentation classicIOS6Style];
+        _ios6FolderSwipeIndicatorView = [[UIView alloc] initWithFrame:sourceIndicatorFrame];
+        _ios6FolderSwipeIndicatorView.backgroundColor = classicStyle ? UIColorRGB(0x2b78c5) : self.presentation.pallete.accentColor;
+        _ios6FolderSwipeIndicatorView.userInteractionEnabled = false;
+        [_ios6FolderSwipeTabsView addSubview:_ios6FolderSwipeIndicatorView];
+    }
+    else
+        _ios6FolderSwipeIndicatorView = nil;
+
+    _ios6FolderSwipeActive = true;
+    _tableView.scrollEnabled = false;
+    _ios6ChatActionsLongPressRecognizer.enabled = false;
+    _ios6FolderEmptyLabel.hidden = true;
+    _ios6ArchiveExpanded = false;
+
+    _ios6SelectedDialogFilterId = targetFilterId;
+    _ios6VisibleListCache = nil;
+    _ios6VisibleListCacheFilterId = INT32_MIN;
+    [self reloadData:false];
+    [self resetInitialOffset];
+
+    CGFloat direction = targetIndex > sourceIndex ? 1.0f : -1.0f;
+    if (TGIsRTL())
+        direction = -direction;
+    _ios6FolderSwipeTargetOffset = direction * contentRect.size.width;
+
+    [self ios6UpdateFolderSwipeWithTranslation:translation];
+}
+
+- (void)ios6UpdateFolderSwipeWithTranslation:(CGPoint)translation
+{
+    if (!_ios6FolderSwipeActive || _ios6FolderSwipeFinishing || _ios6FolderSwipeSourceView == nil)
+        return;
+
+    CGFloat width = _ios6FolderSwipeContentFrame.size.width;
+    if (width < 1.0f)
+        return;
+
+    CGFloat expectedTranslation = -_ios6FolderSwipeTargetOffset;
+    CGFloat x = translation.x;
+    if (x * expectedTranslation < 0.0f)
+        x *= 0.22f;
+    if (ABS(x) > width)
+        x = x < 0.0f ? -width : width;
+
+    CGRect sourceFrame = _ios6FolderSwipeContentFrame;
+    sourceFrame.origin.x += x;
+    _ios6FolderSwipeSourceView.frame = sourceFrame;
+    _tableView.transform = CGAffineTransformMakeTranslation(_ios6FolderSwipeTargetOffset + x, 0.0f);
+
+    CGFloat progress = MIN(1.0f, ABS(x) / width);
+    CGRect fromFrame = _ios6FolderSwipeSourceIndicatorFrame;
+    CGRect toFrame = _ios6FolderSwipeTargetIndicatorFrame;
+    CGRect indicatorFrame = CGRectMake(fromFrame.origin.x + (toFrame.origin.x - fromFrame.origin.x) * progress,
+                                       fromFrame.origin.y + (toFrame.origin.y - fromFrame.origin.y) * progress,
+                                       fromFrame.size.width + (toFrame.size.width - fromFrame.size.width) * progress,
+                                       fromFrame.size.height + (toFrame.size.height - fromFrame.size.height) * progress);
+    _ios6FolderSwipeIndicatorView.frame = indicatorFrame;
+}
+
+- (void)ios6FinishFolderSwipeCommit:(bool)commit velocity:(CGPoint)velocity
+{
+    if (!_ios6FolderSwipeActive || _ios6FolderSwipeFinishing)
+        return;
+
+    _ios6FolderSwipeFinishing = true;
+
+    CGFloat width = _ios6FolderSwipeContentFrame.size.width;
+    CGFloat sourceX = _ios6FolderSwipeSourceView.frame.origin.x - _ios6FolderSwipeContentFrame.origin.x;
+    CGFloat expectedTranslation = -_ios6FolderSwipeTargetOffset;
+    CGFloat finalTranslation = commit ? expectedTranslation : 0.0f;
+    CGFloat targetTranslation = commit ? 0.0f : _ios6FolderSwipeTargetOffset;
+    CGFloat remaining = width < 1.0f ? 0.0f : ABS(finalTranslation - sourceX) / width;
+    CGFloat velocityMagnitude = ABS(velocity.x);
+    NSTimeInterval duration = MAX(0.08, MIN(0.20, 0.08 + 0.12 * remaining));
+    if (velocityMagnitude > 1.0f && width > 1.0f)
+        duration = MIN(duration, MAX(0.08, MIN(0.18, ABS(finalTranslation - sourceX) / velocityMagnitude)));
+
+    CGRect finalSourceFrame = _ios6FolderSwipeContentFrame;
+    finalSourceFrame.origin.x += finalTranslation;
+    CGRect finalIndicatorFrame = commit ? _ios6FolderSwipeTargetIndicatorFrame : _ios6FolderSwipeSourceIndicatorFrame;
+
+    TGDialogListController *controller = self;
+    [UIView animateWithDuration:duration delay:0.0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut animations:^
+    {
+        controller->_ios6FolderSwipeSourceView.frame = finalSourceFrame;
+        controller->_tableView.transform = CGAffineTransformMakeTranslation(targetTranslation, 0.0f);
+        controller->_ios6FolderSwipeIndicatorView.frame = finalIndicatorFrame;
+    } completion:^(__unused BOOL finished)
+    {
+        if (!controller->_ios6FolderSwipeFinishing)
+            return;
+
+        if (commit)
+        {
+            controller->_tableView.transform = CGAffineTransformIdentity;
+            NSInteger targetIndex = controller->_ios6FolderSwipeTargetIndex;
+            if (targetIndex >= 0 && targetIndex < (NSInteger)controller->_ios6DialogFilters.count &&
+                [controller->_ios6DialogFilters[targetIndex][@"id"] intValue] == controller->_ios6FolderSwipeTargetFilterId &&
+                controller->_ios6SelectedDialogFilterId == controller->_ios6FolderSwipeTargetFilterId)
+            {
+                [controller updateBarButtonItemsAnimated:false];
+                [controller ios6CompleteDialogFilterSelectionAtIndex:targetIndex];
+            }
+            else
+            {
+                controller->_ios6SelectedDialogFilterId = controller->_ios6FolderSwipeSourceFilterId;
+                controller->_ios6VisibleListCache = nil;
+                controller->_ios6VisibleListCacheFilterId = INT32_MIN;
+                [controller reloadData:false];
+                [controller->_tableView setContentOffset:controller->_ios6FolderSwipeSourceContentOffset animated:false];
+            }
+        }
+        else
+        {
+            controller->_ios6SelectedDialogFilterId = controller->_ios6FolderSwipeSourceFilterId;
+            controller->_ios6VisibleListCache = nil;
+            controller->_ios6VisibleListCacheFilterId = INT32_MIN;
+            [controller reloadData:false];
+            [controller->_tableView setContentOffset:controller->_ios6FolderSwipeSourceContentOffset animated:false];
+            controller->_tableView.transform = CGAffineTransformIdentity;
+        }
+
+        [controller->_ios6FolderSwipeSourceView removeFromSuperview];
+        controller->_ios6FolderSwipeSourceView = nil;
+        [controller->_ios6FolderSwipeTabsView removeFromSuperview];
+        controller->_ios6FolderSwipeTabsView = nil;
+        controller->_ios6FolderSwipeIndicatorView = nil;
+        controller.view.clipsToBounds = controller->_ios6FolderSwipePreviousViewClipsToBounds;
+        controller->_ios6FolderSwipeActive = false;
+        controller->_ios6FolderSwipeFinishing = false;
+        controller->_tableView.scrollEnabled = true;
+        [controller ios6UpdateNewChatListGesturesState];
+        controller->_ios6FolderTabsStateKey = nil;
+        [controller ios6UpdateFolderTabs];
+        [controller ios6UpdateFolderEmptyLabel];
+    }];
+}
+
+- (void)ios6CancelFolderSwipeImmediately
+{
+    if (!_ios6FolderSwipeActive && !_ios6FolderSwipeFinishing)
+        return;
+
+    [_ios6FolderSwipeSourceView.layer removeAllAnimations];
+    [_tableView.layer removeAllAnimations];
+    [_ios6FolderSwipeIndicatorView.layer removeAllAnimations];
+
+    _ios6SelectedDialogFilterId = _ios6FolderSwipeSourceFilterId;
+    _ios6VisibleListCache = nil;
+    _ios6VisibleListCacheFilterId = INT32_MIN;
+    _tableView.transform = CGAffineTransformIdentity;
+    [self reloadData:false];
+    [_tableView setContentOffset:_ios6FolderSwipeSourceContentOffset animated:false];
+
+    [_ios6FolderSwipeSourceView removeFromSuperview];
+    _ios6FolderSwipeSourceView = nil;
+    [_ios6FolderSwipeTabsView removeFromSuperview];
+    _ios6FolderSwipeTabsView = nil;
+    _ios6FolderSwipeIndicatorView = nil;
+    self.view.clipsToBounds = _ios6FolderSwipePreviousViewClipsToBounds;
+    _ios6FolderSwipeActive = false;
+    _ios6FolderSwipeFinishing = false;
+    _tableView.scrollEnabled = true;
+    [self ios6UpdateNewChatListGesturesState];
+    _ios6FolderTabsStateKey = nil;
+    [self ios6UpdateFolderTabs];
+    [self ios6UpdateFolderEmptyLabel];
+}
+
+- (void)ios6FolderPanGesture:(UIPanGestureRecognizer *)recognizer
+{
+    if (![self ios6NewChatListGesturesEnabled] || _isDisplayingSearch || _ios6ArchiveExpanded || _ios6DialogFilters.count <= 1)
+    {
+        if (_ios6FolderSwipeActive)
+            [self ios6FinishFolderSwipeCommit:false velocity:CGPointZero];
+        return;
+    }
+
+    if (recognizer.state == UIGestureRecognizerStateBegan)
+    {
+        CGPoint velocity = [recognizer velocityInView:self.view];
+        CGFloat logicalVelocityX = TGIsRTL() ? -velocity.x : velocity.x;
+        NSInteger currentIndex = [self ios6SelectedDialogFilterIndex];
+        if (currentIndex == NSNotFound)
+            currentIndex = 0;
+        NSInteger targetIndex = currentIndex + (logicalVelocityX < 0.0f ? 1 : -1);
+        [self ios6BeginFolderSwipeToIndex:targetIndex translation:[recognizer translationInView:self.view]];
+        return;
+    }
+
+    if (recognizer.state == UIGestureRecognizerStateChanged)
+    {
+        [self ios6UpdateFolderSwipeWithTranslation:[recognizer translationInView:self.view]];
+        return;
+    }
+
+    if (recognizer.state == UIGestureRecognizerStateEnded)
+    {
+        if (!_ios6FolderSwipeActive)
+            return;
+
+        CGPoint translation = [recognizer translationInView:self.view];
+        CGPoint velocity = [recognizer velocityInView:self.view];
+        CGFloat expectedTranslation = -_ios6FolderSwipeTargetOffset;
+        bool movingTowardTarget = translation.x * expectedTranslation > 0.0f;
+        bool velocityTowardTarget = velocity.x * expectedTranslation > 0.0f;
+        CGFloat width = MAX(1.0f, _ios6FolderSwipeContentFrame.size.width);
+        CGFloat progress = ABS(translation.x) / width;
+        CGFloat projectedProgress = ABS(translation.x + velocity.x * 0.16f) / width;
+        bool commit = movingTowardTarget && (progress >= 0.30f || projectedProgress >= 0.48f || (velocityTowardTarget && ABS(velocity.x) >= 520.0f));
+
+        NSLog(@"GESTURES folder interactive current=%d target=%d progress=%.3f projected=%.3f vx=%.1f commit=%d",
+            (int)_ios6FolderSwipeSourceIndex, (int)_ios6FolderSwipeTargetIndex, progress, projectedProgress, velocity.x, commit ? 1 : 0);
+        [self ios6FinishFolderSwipeCommit:commit velocity:velocity];
+        return;
+    }
+
+    if (recognizer.state == UIGestureRecognizerStateCancelled || recognizer.state == UIGestureRecognizerStateFailed)
+        [self ios6FinishFolderSwipeCommit:false velocity:CGPointZero];
+}
+
+- (void)ios6PresentActionsForConversation:(TGConversation *)conversation fromRect:(CGRect)sourceRect
+{
+    if (![conversation isKindOfClass:[TGConversation class]] || conversation.conversationId == 0)
+        return;
+
+    NSDictionary *dialogListData = conversation.dialogListData;
+    int savedMessagesMode = [dialogListData[@"isSavedMessages"] intValue];
+    if (savedMessagesMode == 2 || conversation.isAd)
+        return;
+
+    bool isSavedMessages = savedMessagesMode != 0;
+    bool isEncrypted = [dialogListData[@"isEncrypted"] boolValue];
+    bool muted = [dialogListData[@"mute"] boolValue];
+    bool pinned = conversation.pinnedToTop;
+    bool archived = conversation.isArchived || [self ios6IsArchivedConversation:conversation];
+    bool read = !conversation.unreadMark && conversation.unreadCount == 0 && conversation.serviceUnreadCount == 0 && conversation.unreadMentionCount == 0;
+    int64_t peerId = conversation.conversationId;
+
+    NSMutableArray *actions = [[NSMutableArray alloc] init];
+    if (!isSavedMessages)
+        [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(read ? @"DialogList.Unread" : @"DialogList.Read") action:@"read" type:TGActionSheetActionTypeGeneric]];
+
+    if (!_dialogListCompanion.feedChannels)
+        [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(pinned ? @"DialogList.Unpin" : @"DialogList.Pin") action:@"pin" type:TGActionSheetActionTypeGeneric]];
+
+    if (!isEncrypted && !isSavedMessages)
+        [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(muted ? @"Conversation.Unmute" : @"Conversation.Mute") action:@"mute" type:TGActionSheetActionTypeGeneric]];
+
+    [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(archived ? @"DialogList.Unarchive" : @"DialogList.Archive") action:@"archive" type:TGActionSheetActionTypeGeneric]];
+    [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(@"Common.Delete") action:@"delete" type:TGActionSheetActionTypeDestructive]];
+    [actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGLocalized(@"Common.Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel]];
+
+    if (iosMajorVersion() < 5)
+    {
+        TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:^(TGDialogListController *controller, NSString *action)
+        {
+            if (controller == nil)
+                return;
+
+            if ([action isEqualToString:@"read"] && controller.toggleReadConversation != nil)
+                controller.toggleReadConversation(peerId, !read);
+            else if ([action isEqualToString:@"pin"] && controller.togglePinConversation != nil)
+                controller.togglePinConversation(peerId, !pinned);
+            else if ([action isEqualToString:@"mute"] && controller.toggleMuteConversation != nil)
+                controller.toggleMuteConversation(peerId, !muted);
+            else if ([action isEqualToString:@"archive"] && controller.toggleArchiveConversation != nil)
+                controller.toggleArchiveConversation(peerId, !archived);
+            else if ([action isEqualToString:@"delete"] && controller.deleteConversation != nil)
+                controller.deleteConversation(peerId);
+        } target:self];
+
+        UIView *view = self.navigationController.view != nil ? self.navigationController.view : self.view;
+        [sheet showInView:view];
+        return;
+    }
+
+    __weak TGDialogListController *weakSelf = self;
+    TGCustomActionSheet *sheet = [[TGCustomActionSheet alloc] initWithTitle:nil actions:actions actionBlock:^(__unused id target, NSString *action)
+    {
+        __strong TGDialogListController *strongSelf = weakSelf;
+        if (strongSelf == nil)
+            return;
+
+        if ([action isEqualToString:@"read"] && strongSelf.toggleReadConversation != nil)
+            strongSelf.toggleReadConversation(peerId, !read);
+        else if ([action isEqualToString:@"pin"] && strongSelf.togglePinConversation != nil)
+            strongSelf.togglePinConversation(peerId, !pinned);
+        else if ([action isEqualToString:@"mute"] && strongSelf.toggleMuteConversation != nil)
+            strongSelf.toggleMuteConversation(peerId, !muted);
+        else if ([action isEqualToString:@"archive"] && strongSelf.toggleArchiveConversation != nil)
+            strongSelf.toggleArchiveConversation(peerId, !archived);
+        else if ([action isEqualToString:@"delete"] && strongSelf.deleteConversation != nil)
+            strongSelf.deleteConversation(peerId);
+    } target:self];
+
+    if (!TGIsPad())
+        [sheet showInView:self.navigationController.view];
+    else
+        [sheet showFromRect:sourceRect inView:self.view animated:true];
+}
+
+- (void)ios6ChatActionsLongPress:(UILongPressGestureRecognizer *)recognizer
+{
+    if (recognizer.state != UIGestureRecognizerStateBegan || ![self ios6NewChatListGesturesEnabled] || _isDisplayingSearch)
+        return;
+
+    CGPoint point = [recognizer locationInView:_tableView];
+    NSIndexPath *indexPath = [_tableView indexPathForRowAtPoint:point];
+    if (indexPath == nil || indexPath.section != 1)
+        return;
+
+    id item = [self ios6DialogListItemAtIndexPath:indexPath];
+    if (![item isKindOfClass:[TGConversation class]] || [self ios6IsArchiveHeaderItem:item])
+        return;
+
+    UITableViewCell *cell = [_tableView cellForRowAtIndexPath:indexPath];
+    CGRect sourceRect = cell == nil ? CGRectMake(point.x, point.y, 1.0f, 1.0f) : [_tableView convertRect:cell.frame toView:self.view];
+    [self ios6PresentActionsForConversation:(TGConversation *)item fromRect:sourceRect];
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
+{
+    if (gestureRecognizer == _ios6FolderPanGestureRecognizer)
+    {
+        if (![self ios6NewChatListGesturesEnabled] || _isDisplayingSearch || _ios6ArchiveExpanded || _ios6DialogFilters.count <= 1 || _ios6FolderSwipeActive || _ios6FolderSwipeFinishing)
+            return NO;
+
+        CGPoint velocity = [(UIPanGestureRecognizer *)gestureRecognizer velocityInView:self.view];
+        CGFloat horizontalVelocity = ABS(velocity.x);
+        CGFloat verticalVelocity = ABS(velocity.y);
+        if (horizontalVelocity < 15.0f || horizontalVelocity < verticalVelocity * 1.08f)
+            return NO;
+
+        CGFloat logicalVelocityX = TGIsRTL() ? -velocity.x : velocity.x;
+        NSInteger currentIndex = [self ios6SelectedDialogFilterIndex];
+        if (currentIndex == NSNotFound)
+            currentIndex = 0;
+        NSInteger targetIndex = currentIndex + (logicalVelocityX < 0.0f ? 1 : -1);
+        if (targetIndex < 0 || targetIndex >= (NSInteger)_ios6DialogFilters.count)
+            return NO;
+    }
+
+    return YES;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
+{
+    if (gestureRecognizer == _ios6FolderPanGestureRecognizer)
+    {
+        if (![self ios6NewChatListGesturesEnabled] || _isDisplayingSearch || _ios6ArchiveExpanded || _ios6DialogFilters.count <= 1)
+            return NO;
+
+        CGPoint point = [touch locationInView:self.view];
+        if (_tableView == nil || !CGRectContainsPoint(_tableView.frame, point))
+            return NO;
+    }
+
+    return YES;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer
+{
+    if (gestureRecognizer == _ios6FolderPanGestureRecognizer || otherGestureRecognizer == _ios6FolderPanGestureRecognizer)
+        return NO;
+
+    return NO;
+}
+
+- (bool)ios6FoldersAllowed
+{
+    return !_dialogListCompanion.privacyMode &&
+        !_dialogListCompanion.showPrivateOnly &&
+        !_dialogListCompanion.showGroupsAndChannelsOnly &&
+        !_dialogListCompanion.showGroupsOnly &&
+        !_dialogListCompanion.botStartMode;
+}
+
+- (CGFloat)ios6FolderTabsHeight
+{
+    if (![self ios6FoldersAllowed] || _isDisplayingSearch || _ios6ArchiveExpanded || _ios6DialogFilters.count <= 1)
+        return 0.0f;
+    return [TGPresentation classicIOS6Style] ? 36.0f : 38.0f;
+}
+
+- (int64_t)ios6PeerIdForInputPeer:(id)peer
+{
+    if ([peer isKindOfClass:[TLInputPeer$inputPeerSelf class]])
+        return TGTelegraphInstance.clientUserId;
+    if ([peer isKindOfClass:[TLInputPeer$inputPeerUser class]])
+    {
+        int64_t modernUserId = ((TLInputPeer$inputPeerUser *)peer).user_id;
+        return TGModernLegacyIdForModernId(modernUserId);
+    }
+    if ([peer isKindOfClass:[TLInputPeer$inputPeerChat class]])
+        return TGPeerIdFromGroupId((int32_t)((TLInputPeer$inputPeerChat *)peer).chat_id);
+    if ([peer isKindOfClass:[TLInputPeer$inputPeerChannel class]])
+        return TGPeerIdFromChannelId((int32_t)((TLInputPeer$inputPeerChannel *)peer).channel_id);
+    return 0;
+}
+
+- (NSSet *)ios6PeerIdSetForInputPeers:(NSArray *)peers
+{
+    NSMutableSet *result = [[NSMutableSet alloc] init];
+    for (id peer in peers)
+    {
+        int64_t peerId = [self ios6PeerIdForInputPeer:peer];
+        if (peerId != 0)
+            [result addObject:@(peerId)];
+    }
+    return result;
+}
+
+- (NSArray *)ios6PeerIdArrayForInputPeers:(NSArray *)peers
+{
+    NSMutableArray *result = [[NSMutableArray alloc] init];
+    for (id peer in peers)
+    {
+        int64_t peerId = [self ios6PeerIdForInputPeer:peer];
+        if (peerId != 0)
+            [result addObject:@(peerId)];
+    }
+    return result;
+}
+
+- (void)ios6EnsureDialogListDataForConversation:(TGConversation *)conversation
+{
+    if (conversation == nil)
+        return;
+    if (conversation.dialogListData.count != 0)
+        return;
+    if ([_dialogListCompanion isKindOfClass:[TGTelegraphDialogListCompanion class]])
+    {
+        TGUser *selfUser = [TGDatabaseInstance() loadUser:TGTelegraphInstance.clientUserId];
+        [(TGTelegraphDialogListCompanion *)_dialogListCompanion initializeDialogListData:conversation customUser:nil selfUser:selfUser];
+    }
+}
+
+- (void)ios6RefreshAllDialogItems:(bool)force
+{
+    if (![self ios6FoldersAllowed] || _ios6AllDialogItemsLoading)
+        return;
+    if (cpuCoreCount() == 1 && !_isOnScreen && self.navigationController != nil && self.navigationController.topViewController != self)
+        return;
+
+    NSTimeInterval now = CFAbsoluteTimeGetCurrent();
+    if (_ios6AllDialogItemsLastRefreshTime > 0.0)
+    {
+        NSTimeInterval minimumInterval = force ? 10.0 : 120.0;
+        if (now - _ios6AllDialogItemsLastRefreshTime < minimumInterval)
+            return;
+    }
+
+    _ios6AllDialogItemsLoading = true;
+    _ios6AllDialogItemsLastRefreshTime = now;
+    TGDialogListController *controller = self;
+    TGTelegraphDialogListCompanion *dialogListCompanion = [_dialogListCompanion isKindOfClass:[TGTelegraphDialogListCompanion class]] ? (TGTelegraphDialogListCompanion *)_dialogListCompanion : nil;
+    [TGDatabaseInstance() loadConversationListFromDate:INT32_MAX limit:0 excludeConversationIds:@[] folderId:-1 completion:^(NSArray *result, __unused bool loadedAllRegular)
+    {
+        if (dialogListCompanion != nil)
+        {
+            TGUser *selfUser = [TGDatabaseInstance() loadUser:TGTelegraphInstance.clientUserId];
+            for (TGConversation *conversation in result)
+            {
+                if ([conversation isKindOfClass:[TGConversation class]] && conversation.dialogListData.count == 0)
+                    [dialogListCompanion initializeDialogListData:conversation customUser:nil selfUser:selfUser];
+            }
+        }
+
+        TGDispatchOnMainThread(^
+        {
+            TGDialogListController *strongSelf = controller;
+            strongSelf->_ios6AllDialogItemsLoading = false;
+            strongSelf->_ios6AllDialogItems = [result isKindOfClass:[NSArray class]] ? result : @[];
+            strongSelf->_ios6VisibleListCache = nil;
+            strongSelf->_ios6VisibleListCacheFilterId = INT32_MIN;
+            NSLog(@"FOLDERS source local=%d current=%d", (int)strongSelf->_ios6AllDialogItems.count, (int)strongSelf->_listModel.count);
+            if (strongSelf->_ios6SelectedDialogFilterId != 0)
+                [strongSelf reloadData:false];
+            else
+                [strongSelf ios6UpdateFolderTabs];
+        });
+    }];
+}
+
+- (NSArray *)ios6FolderSourceItems
+{
+    NSMutableArray *result = [[NSMutableArray alloc] init];
+    NSMutableSet *seen = [[NSMutableSet alloc] init];
+    for (id item in _listModel)
+    {
+        if (![item isKindOfClass:[TGConversation class]])
+            continue;
+        NSNumber *key = @(((TGConversation *)item).conversationId);
+        if (![seen containsObject:key])
+        {
+            [seen addObject:key];
+            [result addObject:item];
+        }
+    }
+    for (id item in _ios6AllDialogItems)
+    {
+        if (![item isKindOfClass:[TGConversation class]])
+            continue;
+        NSNumber *key = @(((TGConversation *)item).conversationId);
+        if (![seen containsObject:key])
+        {
+            [seen addObject:key];
+            [result addObject:item];
+        }
+    }
+    return result;
+}
+
+- (NSArray *)ios6NormalizeDialogFilters:(NSArray *)filters
+{
+    NSMutableArray *result = [[NSMutableArray alloc] init];
+    bool hasDefault = false;
+    for (id filter in filters)
+    {
+        bool defaultFilter = false;
+        bool chatlist = false;
+        int32_t filterId = 0;
+        int32_t flags = 0;
+        NSString *title = nil;
+        NSArray *pinnedPeers = nil;
+        NSArray *includePeers = nil;
+        NSArray *excludePeers = nil;
+        @try
+        {
+            defaultFilter = [[filter valueForKey:@"defaultFilter"] boolValue];
+            chatlist = [[filter valueForKey:@"chatlist"] boolValue];
+            filterId = [[filter valueForKey:@"filterId"] intValue];
+            flags = [[filter valueForKey:@"flags"] intValue];
+            title = [filter valueForKey:@"title"];
+            pinnedPeers = [filter valueForKey:@"pinnedPeers"];
+            includePeers = [filter valueForKey:@"includePeers"];
+            excludePeers = [filter valueForKey:@"excludePeers"];
+        }
+        @catch (__unused NSException *exception)
+        {
+            continue;
+        }
+
+        if (defaultFilter)
+        {
+            hasDefault = true;
+            filterId = 0;
+            title = TGLocalized(@"DialogList.Title");
+        }
+        if (![title isKindOfClass:[NSString class]] || title.length == 0)
+            title = filterId == 0 ? TGLocalized(@"DialogList.Title") : @"Папка";
+
+        NSArray *normalizedPinnedPeers = [pinnedPeers isKindOfClass:[NSArray class]] ? pinnedPeers : @[];
+        NSArray *normalizedIncludePeers = [includePeers isKindOfClass:[NSArray class]] ? includePeers : @[];
+        NSMutableDictionary *inputPeersById = [[NSMutableDictionary alloc] init];
+        for (TLInputPeer *inputPeer in normalizedPinnedPeers)
+        {
+            int64_t peerId = [self ios6PeerIdForInputPeer:inputPeer];
+            if (peerId != 0)
+                inputPeersById[@(peerId)] = inputPeer;
+        }
+        for (TLInputPeer *inputPeer in normalizedIncludePeers)
+        {
+            int64_t peerId = [self ios6PeerIdForInputPeer:inputPeer];
+            if (peerId != 0)
+                inputPeersById[@(peerId)] = inputPeer;
+        }
+
+        NSDictionary *normalized = @{
+            @"id": @(filterId),
+            @"flags": @(flags),
+            @"title": title,
+            @"default": @(defaultFilter),
+            @"chatlist": @(chatlist),
+            @"pinned": [self ios6PeerIdSetForInputPeers:normalizedPinnedPeers],
+            @"pinnedOrder": [self ios6PeerIdArrayForInputPeers:normalizedPinnedPeers],
+            @"include": [self ios6PeerIdSetForInputPeers:normalizedIncludePeers],
+            @"exclude": [self ios6PeerIdSetForInputPeers:[excludePeers isKindOfClass:[NSArray class]] ? excludePeers : @[]],
+            @"inputPeers": inputPeersById
+        };
+        [result addObject:normalized];
+    }
+
+    if (!hasDefault)
+    {
+        NSDictionary *defaultFilter = @{
+            @"id": @0,
+            @"flags": @0,
+            @"title": TGLocalized(@"DialogList.Title"),
+            @"default": @YES,
+            @"chatlist": @NO,
+            @"pinned": [NSSet set],
+            @"pinnedOrder": @[],
+            @"include": [NSSet set],
+            @"exclude": [NSSet set],
+            @"inputPeers": @{}
+        };
+        [result insertObject:defaultFilter atIndex:0];
+    }
+    return result;
+}
+
+- (void)ios6ScheduleFolderPeerHydrationReconciliation
+{
+    if (_ios6FolderPeerHydrationReconcileScheduled || _ios6DialogFilters.count == 0 || ![self ios6FoldersAllowed])
+        return;
+    if (TGTelegraphInstance.clientUserId == 0 || !TGTelegraphInstance.clientIsActivated)
+        return;
+
+    _ios6FolderPeerHydrationReconcileScheduled = true;
+    TGDialogListControllerReference *reference = _ios6LifetimeReference;
+    TGDispatchAfter(0.35, dispatch_get_main_queue(), ^
+    {
+        [reference withValue:^(void *value)
+        {
+            TGDialogListController *controller = (__bridge TGDialogListController *)value;
+            controller->_ios6FolderPeerHydrationReconcileScheduled = false;
+            if (controller->_dialogListFastScrolling)
+            {
+                [controller ios6ScheduleFolderPeerHydrationReconciliation];
+                return;
+            }
+            [controller ios6HydrateExplicitFolderPeers];
+        }];
+    });
+}
+
+- (void)dialogListSetFastScrolling:(bool)fastScrolling
+{
+    if (_dialogListFastScrolling == fastScrolling)
+        return;
+
+    _dialogListFastScrolling = fastScrolling;
+    if (fastScrolling)
+        OGRuntimeBeginInteraction();
+    else
+        OGRuntimeEndInteraction();
+    for (UITableViewCell *cell in _tableView.visibleCells)
+    {
+        if ([cell isKindOfClass:[TGDialogListCell class]])
+            [(TGDialogListCell *)cell setFastScrolling:fastScrolling];
+    }
+}
+
+- (bool)dialogListIsFastScrolling
+{
+    return _dialogListFastScrolling;
+}
+
+- (void)ios6ContinueFolderPeerHydration
+{
+    if (!_ios6FolderPeerHydrationActive)
+        return;
+
+    if (_ios6FolderPeerHydrationQueue.count == 0)
+    {
+        _ios6FolderPeerHydrationActive = false;
+        TGDialogListControllerReference *reference = _ios6LifetimeReference;
+        TGDispatchAfter(0.35, dispatch_get_main_queue(), ^
+        {
+            [reference withValue:^(void *value)
+            {
+                TGDialogListController *controller = (__bridge TGDialogListController *)value;
+                [controller ios6RefreshAllDialogItems:false];
+            }];
+        });
+        return;
+    }
+
+    NSUInteger batchLimit = MAX((NSUInteger)1, _ios6FolderPeerHydrationBatchSize);
+    NSUInteger batchCount = MIN(batchLimit, _ios6FolderPeerHydrationQueue.count);
+    NSArray *batch = [_ios6FolderPeerHydrationQueue subarrayWithRange:NSMakeRange(0, batchCount)];
+    [_ios6FolderPeerHydrationQueue removeObjectsInRange:NSMakeRange(0, batchCount)];
+
+    NSMutableArray *inputDialogPeers = [[NSMutableArray alloc] initWithCapacity:batch.count];
+    for (TLInputPeer *inputPeer in batch)
+    {
+        TLInputDialogPeer$inputDialogPeer *inputDialogPeer = [[TLInputDialogPeer$inputDialogPeer alloc] init];
+        inputDialogPeer.peer = inputPeer;
+        [inputDialogPeers addObject:inputDialogPeer];
+    }
+
+    TLRPCmessages_getPeerDialogs$messages_getPeerDialogs *request = [[TLRPCmessages_getPeerDialogs$messages_getPeerDialogs alloc] init];
+    request.peers = inputDialogPeers;
+
+    TGDialogListControllerReference *reference = _ios6LifetimeReference;
+    SSignal *signal = [[[TGTelegramNetworking instance] requestSignal:request] mapToSignal:^SSignal *(TLmessages_PeerDialogs *result)
+    {
+        return [TGGroupManagementSignals processedDialogs:result peerId:0];
+    }];
+
+    [_ios6FolderPeerHydrationDisposable setDisposable:[[signal deliverOn:[SQueue mainQueue]] startWithNext:nil error:^(id error)
+    {
+        [reference withValue:^(void *value)
+        {
+            TGDialogListController *controller = (__bridge TGDialogListController *)value;
+            NSString *errorType = [[TGTelegramNetworking instance] extractNetworkErrorType:error];
+            NSTimeInterval retryDelay = 0.15;
+            if (batch.count > 1)
+            {
+                controller->_ios6FolderPeerHydrationBatchSize = MAX((NSUInteger)1, batch.count / 2);
+                for (NSInteger i = (NSInteger)batch.count - 1; i >= 0; i--)
+                    [controller->_ios6FolderPeerHydrationQueue insertObject:batch[(NSUInteger)i] atIndex:0];
+            }
+            else if (batch.count == 1)
+            {
+                TLInputPeer *inputPeer = batch[0];
+                int64_t peerId = [controller ios6PeerIdForInputPeer:inputPeer];
+                NSNumber *peerKey = @(peerId);
+                int retryCount = [controller->_ios6FolderPeerHydrationRetryCounts[peerKey] intValue] + 1;
+                controller->_ios6FolderPeerHydrationRetryCounts[peerKey] = @(retryCount);
+                bool transient = [errorType hasPrefix:@"FLOOD_WAIT_"] || [errorType hasPrefix:@"INTERNAL"] || [errorType hasPrefix:@"TIMEOUT"] || [errorType hasPrefix:@"NETWORK"];
+                if (transient && retryCount < 3)
+                {
+                    [controller->_ios6FolderPeerHydrationQueue addObject:inputPeer];
+                    retryDelay = [errorType hasPrefix:@"FLOOD_WAIT_"] ? 2.0 : 0.75;
+                }
+                else
+                {
+                    controller->_ios6FolderPeerHydrationFailed++;
+                }
+            }
+            NSLog(@"FOLDERS hydrate error batch=%d type=%@", (int)batch.count, errorType);
+            TGDispatchAfter(retryDelay, dispatch_get_main_queue(), ^
+            {
+                [reference withValue:^(void *delayedValue)
+                {
+                    TGDialogListController *delayedController = (__bridge TGDialogListController *)delayedValue;
+                    [delayedController ios6ContinueFolderPeerHydration];
+                }];
+            });
+        }];
+    } completed:^
+    {
+        [reference withValue:^(void *value)
+        {
+            TGDialogListController *controller = (__bridge TGDialogListController *)value;
+            controller->_ios6FolderPeerHydrationLoaded += (int)batch.count;
+            NSUInteger maximumBatchSize = 20;
+            switch (devicePerformanceClass())
+            {
+                case TGPerformanceClassConstrained: maximumBatchSize = 6; break;
+                case TGPerformanceClassBalanced: maximumBatchSize = 10; break;
+                case TGPerformanceClassFast: maximumBatchSize = 16; break;
+                case TGPerformanceClassHigh: maximumBatchSize = 24; break;
+            }
+            if (controller->_ios6FolderPeerHydrationBatchSize < maximumBatchSize)
+                controller->_ios6FolderPeerHydrationBatchSize = MIN(maximumBatchSize, controller->_ios6FolderPeerHydrationBatchSize + 2);
+            TGDispatchAfter(0.12, dispatch_get_main_queue(), ^
+            {
+                [reference withValue:^(void *delayedValue)
+                {
+                    TGDialogListController *delayedController = (__bridge TGDialogListController *)delayedValue;
+                    [delayedController ios6ContinueFolderPeerHydration];
+                }];
+            });
+        }];
+    }]];
+}
+
+- (void)ios6HydrateExplicitFolderPeers
+{
+    if (_ios6FolderPeerHydrationActive)
+        return;
+
+    NSArray *sourceItems = [self ios6FolderSourceItems];
+    NSMutableSet *availablePeerIds = [[NSMutableSet alloc] init];
+    NSMutableDictionary *missingPeersById = [[NSMutableDictionary alloc] init];
+    for (id item in sourceItems)
+    {
+        if (![item isKindOfClass:[TGConversation class]])
+            continue;
+        TGConversation *conversation = (TGConversation *)item;
+        NSNumber *peerKey = @(conversation.conversationId);
+        [availablePeerIds addObject:peerKey];
+        NSString *displayTitle = conversation.dialogListData[@"title"];
+        bool incomplete = conversation.dialogListData.count == 0 || displayTitle.length == 0;
+        if (TGPeerIdIsChannel(conversation.conversationId) && conversation.accessHash == 0)
+            incomplete = true;
+        if (incomplete)
+        {
+            TLInputPeer *inputPeer = [TGTelegraphInstance createInputPeerForConversation:conversation.conversationId accessHash:conversation.accessHash];
+            if (inputPeer != nil && ![inputPeer isKindOfClass:[TLInputPeer$inputPeerEmpty class]])
+                missingPeersById[peerKey] = inputPeer;
+        }
+    }
+
+    for (NSDictionary *filter in _ios6DialogFilters)
+    {
+        NSDictionary *inputPeers = filter[@"inputPeers"];
+        if (![inputPeers isKindOfClass:[NSDictionary class]])
+            continue;
+        [inputPeers enumerateKeysAndObjectsUsingBlock:^(NSNumber *peerId, TLInputPeer *inputPeer, __unused BOOL *stop)
+        {
+            if (![availablePeerIds containsObject:peerId] && inputPeer != nil && ![inputPeer isKindOfClass:[TLInputPeer$inputPeerEmpty class]])
+                missingPeersById[peerId] = inputPeer;
+        }];
+    }
+
+    if (missingPeersById.count == 0)
+        return;
+
+    [_ios6FolderPeerHydrationQueue removeAllObjects];
+    [_ios6FolderPeerHydrationQueue addObjectsFromArray:missingPeersById.allValues];
+    [_ios6FolderPeerHydrationRetryCounts removeAllObjects];
+    switch (devicePerformanceClass())
+    {
+        case TGPerformanceClassConstrained: _ios6FolderPeerHydrationBatchSize = 6; break;
+        case TGPerformanceClassBalanced: _ios6FolderPeerHydrationBatchSize = 10; break;
+        case TGPerformanceClassFast: _ios6FolderPeerHydrationBatchSize = 16; break;
+        case TGPerformanceClassHigh: _ios6FolderPeerHydrationBatchSize = 24; break;
+    }
+    _ios6FolderPeerHydrationLoaded = 0;
+    _ios6FolderPeerHydrationFailed = 0;
+    _ios6FolderPeerHydrationActive = true;
+    [self ios6ContinueFolderPeerHydration];
+}
+
+- (NSDictionary *)ios6SelectedDialogFilter
+{
+    for (NSDictionary *filter in _ios6DialogFilters)
+    {
+        if ([filter[@"id"] intValue] == _ios6SelectedDialogFilterId)
+            return filter;
+    }
+    return nil;
+}
+
+- (bool)ios6ConversationIsUnread:(TGConversation *)conversation
+{
+    return conversation.unreadMark || conversation.unreadCount > 0 || conversation.serviceUnreadCount > 0;
+}
+
+- (bool)ios6Conversation:(TGConversation *)conversation matchesDialogFilter:(NSDictionary *)filter
+{
+    if (conversation == nil || filter == nil)
+        return false;
+
+    int64_t peerId = conversation.conversationId;
+    NSNumber *peerKey = @(peerId);
+    NSSet *exclude = filter[@"exclude"];
+    NSSet *include = filter[@"include"];
+    NSSet *pinned = filter[@"pinned"];
+
+    if ([exclude containsObject:peerKey])
+        return false;
+    if ([include containsObject:peerKey] || [pinned containsObject:peerKey])
+        return true;
+
+    int32_t flags = [filter[@"flags"] intValue];
+    bool matchesType = false;
+    if (TGPeerIdIsChannel(peerId) || conversation.isChannel)
+    {
+        bool isChannelGroup = conversation.isChannelGroup || [conversation.dialogListData[@"isChannelGroup"] boolValue];
+        matchesType = isChannelGroup ? ((flags & (1 << 2)) != 0) : ((flags & (1 << 3)) != 0);
+    }
+    else if (TGPeerIdIsGroup(peerId))
+    {
+        matchesType = (flags & (1 << 2)) != 0;
+    }
+    else if (TGPeerIdIsUser(peerId))
+    {
+        bool isBot = [conversation.dialogListData[@"isBot"] boolValue];
+        if (isBot)
+            matchesType = (flags & (1 << 4)) != 0;
+        else
+        {
+            bool isContact = [conversation.dialogListData[@"isContact"] boolValue];
+            matchesType = isContact ? ((flags & (1 << 0)) != 0) : ((flags & (1 << 1)) != 0);
+        }
+    }
+    else if ([conversation isEncrypted])
+    {
+        bool isContact = [conversation.dialogListData[@"isContact"] boolValue];
+        matchesType = isContact ? ((flags & (1 << 0)) != 0) : ((flags & (1 << 1)) != 0);
+    }
+    else if (conversation.isBroadcast)
+    {
+        matchesType = (flags & (1 << 3)) != 0;
+    }
+
+    if (!matchesType)
+        return false;
+    if ((flags & (1 << 11)) && [conversation.dialogListData[@"mute"] boolValue])
+        return false;
+    if ((flags & (1 << 12)) && ![self ios6ConversationIsUnread:conversation])
+        return false;
+    bool archivedForFilter = conversation.isArchived || (_ios6ArchivePeerIds != nil && [_ios6ArchivePeerIds containsObject:@(conversation.conversationId)]);
+    if ((flags & (1 << 13)) && archivedForFilter)
+        return false;
+    return true;
+}
+
+- (NSArray *)ios6VisibleItemsForDialogFilter:(NSDictionary *)filter
+{
+    if (filter == nil || [filter[@"id"] intValue] == 0)
+    {
+        NSMutableArray *normalItems = [[NSMutableArray alloc] init];
+        NSMutableArray *archiveItems = [[NSMutableArray alloc] init];
+        for (id item in _listModel)
+        {
+            if ([self ios6IsArchivedConversation:item])
+                [archiveItems addObject:item];
+            else
+                [normalItems addObject:item];
+        }
+        return _ios6ArchiveExpanded ? archiveItems : normalItems;
+    }
+
+    NSMutableDictionary *itemsByPeerId = [[NSMutableDictionary alloc] init];
+    NSMutableArray *matchingItems = [[NSMutableArray alloc] init];
+    for (id item in [self ios6FolderSourceItems])
+    {
+        if (![item isKindOfClass:[TGConversation class]])
+            continue;
+        TGConversation *conversation = (TGConversation *)item;
+        if ([self ios6Conversation:conversation matchesDialogFilter:filter])
+        {
+            [self ios6EnsureDialogListDataForConversation:conversation];
+            [matchingItems addObject:conversation];
+            itemsByPeerId[@(conversation.conversationId)] = conversation;
+        }
+    }
+
+    NSMutableArray *result = [[NSMutableArray alloc] init];
+    NSMutableSet *added = [[NSMutableSet alloc] init];
+    for (NSNumber *peerId in filter[@"pinnedOrder"])
+    {
+        id item = itemsByPeerId[peerId];
+        if (item != nil)
+        {
+            [result addObject:item];
+            [added addObject:peerId];
+        }
+    }
+    for (TGConversation *conversation in matchingItems)
+    {
+        NSNumber *peerId = @(conversation.conversationId);
+        if (![added containsObject:peerId])
+            [result addObject:conversation];
+    }
+    return result;
+}
+
+- (int)ios6UnreadCountForDialogFilter:(NSDictionary *)filter sourceItems:(NSArray *)sourceItems
+{
+    int count = 0;
+    if ([filter[@"id"] intValue] == 0)
+    {
+        for (id item in _listModel)
+        {
+            if (![item isKindOfClass:[TGConversation class]] || [self ios6IsArchivedConversation:item])
+                continue;
+            TGConversation *conversation = (TGConversation *)item;
+            [self ios6EnsureDialogListDataForConversation:conversation];
+            if ([self ios6ConversationIsUnread:conversation] && ![conversation.dialogListData[@"mute"] boolValue])
+                count++;
+        }
+        return count;
+    }
+    for (id item in sourceItems)
+    {
+        if (![item isKindOfClass:[TGConversation class]])
+            continue;
+        TGConversation *conversation = (TGConversation *)item;
+        if ([self ios6Conversation:conversation matchesDialogFilter:filter])
+        {
+            [self ios6EnsureDialogListDataForConversation:conversation];
+            if ([self ios6ConversationIsUnread:conversation] && ![conversation.dialogListData[@"mute"] boolValue])
+                count++;
+        }
+    }
+    return count;
+}
+
+- (int)ios6UnreadCountForDialogFilter:(NSDictionary *)filter
+{
+    return [self ios6UnreadCountForDialogFilter:filter sourceItems:[self ios6FolderSourceItems]];
+}
+
+- (void)ios6SynchronizeDialogStateForce:(bool)force
+{
+    if (![self ios6FoldersAllowed] || TGTelegraphInstance.clientUserId == 0 || !TGTelegraphInstance.clientIsActivated)
+        return;
+
+    if (force)
+    {
+        _ios6DialogFiltersLastRefreshTime = 0.0;
+        _ios6AllDialogItemsLastRefreshTime = 0.0;
+    }
+
+    [self ios6ReloadDialogFilters:force];
+    [self ios6RefreshAllDialogItems:force];
+    [self ios6HydrateExplicitFolderPeers];
+    if ([_dialogListCompanion isKindOfClass:[TGTelegraphDialogListCompanion class]])
+        [(TGTelegraphDialogListCompanion *)_dialogListCompanion ios6PreloadAllDialogsForFolders];
+}
+
+- (void)ios6SynchronizeDialogState
+{
+    [self ios6SynchronizeDialogStateForce:false];
+}
+
+- (NSArray *)ios6SynthesizeLocalFeedDialogFilters
+{
+    NSMutableArray *result = [[NSMutableArray alloc] init];
+
+    NSArray *feeds = @[];
+    @try { feeds = [TGDatabaseInstance() feeds]; } @catch (__unused NSException *exception) { }
+    if (![feeds isKindOfClass:[NSArray class]])
+        feeds = @[];
+
+    for (TGFeed *feed in feeds)
+    {
+        if (feed == nil || feed.isDeleted)
+            continue;
+        if (![feed.channelIds isKindOfClass:[NSSet class]] || feed.channelIds.count == 0)
+            continue;
+
+        NSMutableSet *includePeerIds = [[NSMutableSet alloc] init];
+        for (NSNumber *channelIdValue in feed.channelIds)
+        {
+            int32_t channelId = [channelIdValue intValue];
+            if (channelId != 0)
+                [includePeerIds addObject:@(TGPeerIdFromChannelId(channelId))];
+        }
+        if (includePeerIds.count == 0)
+            continue;
+
+        NSString *title = nil;
+        if ([feed.chatTitles isKindOfClass:[NSArray class]] && feed.chatTitles.count > 0 && [feed.chatTitles.firstObject isKindOfClass:[NSString class]])
+            title = feed.chatTitles.firstObject;
+        if (title == nil || title.length == 0)
+            title = TGLocalized(@"Feed.Title") ?: @"";
+
+        [result addObject:@{
+            @"id": @(feed.fid),
+            @"flags": @0,
+            @"title": title,
+            @"default": @NO,
+            @"chatlist": @NO,
+            @"pinned": [NSSet set],
+            @"pinnedOrder": @[],
+            @"include": includePeerIds,
+            @"exclude": [NSSet set],
+            @"inputPeers": @{}
+        }];
+    }
+
+    return result;
+}
+
+- (void)ios6AuthorizationReady:(NSNotification *)__unused notification
+{
+    _ios6DialogFiltersAuthorizationRetryCount = 0;
+    _ios6DialogFiltersAuthorizationRetryScheduled = false;
+    _ios6DialogFiltersNetworkRetryCount = 0;
+    _ios6DialogFiltersNetworkRetryScheduled = false;
+    [self ios6SynchronizeDialogStateForce:true];
+}
+
+- (void)ios6ReloadDialogFilters:(bool)force
+{
+    if (![self ios6FoldersAllowed])
+        return;
+    if (TGTelegraphInstance.clientUserId == 0 || !TGTelegraphInstance.clientIsActivated)
+    {
+        NSLog(@"FOLDERS skip request: authorization not active userId=%d activated=%d",
+              TGTelegraphInstance.clientUserId, TGTelegraphInstance.clientIsActivated ? 1 : 0);
+        if (!_ios6DialogFiltersAuthorizationRetryScheduled && _ios6DialogFiltersAuthorizationRetryCount < 60)
+        {
+            _ios6DialogFiltersAuthorizationRetryScheduled = true;
+            _ios6DialogFiltersAuthorizationRetryCount++;
+            TGDialogListController *controller = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^
+            {
+                controller->_ios6DialogFiltersAuthorizationRetryScheduled = false;
+                [controller ios6ReloadDialogFilters:true];
+            });
+        }
+        return;
+    }
+    _ios6DialogFiltersAuthorizationRetryCount = 0;
+    _ios6DialogFiltersAuthorizationRetryScheduled = false;
+
+    if (cpuCoreCount() == 1 && !_isOnScreen && self.navigationController != nil && self.navigationController.topViewController != self)
+        return;
+
+    NSTimeInterval now = CFAbsoluteTimeGetCurrent();
+    NSTimeInterval minimumInterval = force ? 5.0 : 60.0;
+    if (_ios6DialogFiltersLastRefreshTime > 0.0 && now - _ios6DialogFiltersLastRefreshTime < minimumInterval)
+        return;
+    _ios6DialogFiltersLastRefreshTime = now;
+
+    TGIOS6GetDialogFiltersRequest *request = [[TGIOS6GetDialogFiltersRequest alloc] init];
+    NSLog(@"FOLDERS request");
+    TGDialogListControllerReference *reference = _ios6LifetimeReference;
+    [_ios6DialogFiltersDisposable setDisposable:[[[[TGTelegramNetworking instance] requestSignal:request] deliverOn:[SQueue mainQueue]] startWithNext:^(id response)
+    {
+        [reference withValue:^(void *value)
+        {
+            __strong TGDialogListController *strongSelf = (__bridge TGDialogListController *)value;
+
+            NSArray *filters = nil;
+        @try { filters = [response valueForKey:@"filters"]; } @catch (__unused NSException *exception) { }
+        if (![filters isKindOfClass:[NSArray class]])
+            filters = @[];
+
+        strongSelf->_ios6DialogFilters = [strongSelf ios6NormalizeDialogFilters:filters];
+        if (strongSelf->_ios6DialogFilters.count <= 1)
+        {
+            NSArray *localFeedFilters = [strongSelf ios6SynthesizeLocalFeedDialogFilters];
+            if ([localFeedFilters isKindOfClass:[NSArray class]] && localFeedFilters.count > 0)
+                strongSelf->_ios6DialogFilters = [strongSelf->_ios6DialogFilters arrayByAddingObjectsFromArray:localFeedFilters];
+        }
+        strongSelf->_ios6VisibleListCache = nil;
+        strongSelf->_ios6VisibleListCacheFilterId = INT32_MIN;
+        bool selectedExists = false;
+        for (NSDictionary *filter in strongSelf->_ios6DialogFilters)
+        {
+            if ([filter[@"id"] intValue] == strongSelf->_ios6SelectedDialogFilterId)
+            {
+                selectedExists = true;
+                break;
+            }
+        }
+        if (!selectedExists)
+        {
+            strongSelf->_ios6SelectedDialogFilterId = 0;
+            [[NSUserDefaults standardUserDefaults] setInteger:0 forKey:@"TGIOS6SelectedDialogFilterId"];
+        }
+
+        strongSelf->_ios6DialogFiltersNetworkRetryCount = 0;
+        strongSelf->_ios6DialogFiltersNetworkRetryScheduled = false;
+        NSLog(@"FOLDERS result count=%d selected=%d", (int)strongSelf->_ios6DialogFilters.count, strongSelf->_ios6SelectedDialogFilterId);
+        [strongSelf ios6UpdateFolderTabs];
+        [strongSelf ios6LayoutFolderTabs];
+        [strongSelf reloadData:false];
+        [strongSelf ios6RefreshAllDialogItems:true];
+        [strongSelf ios6HydrateExplicitFolderPeers];
+        if ([strongSelf->_dialogListCompanion isKindOfClass:[TGTelegraphDialogListCompanion class]])
+            [(TGTelegraphDialogListCompanion *)strongSelf->_dialogListCompanion ios6PreloadAllDialogsForFolders];
+        }];
+    } error:^(id error)
+    {
+        [reference withValue:^(void *value)
+        {
+            TGDialogListController *controller = (__bridge TGDialogListController *)value;
+            NSString *errorType = [[TGTelegramNetworking instance] extractNetworkErrorType:error];
+            controller->_ios6DialogFiltersLastRefreshTime = 0.0;
+            NSLog(@"FOLDERS error type=%@", errorType);
+            if (!controller->_ios6DialogFiltersNetworkRetryScheduled && TGTelegraphInstance.clientUserId != 0 && TGTelegraphInstance.clientIsActivated)
+            {
+                controller->_ios6DialogFiltersNetworkRetryScheduled = true;
+                int retryCount = MIN(controller->_ios6DialogFiltersNetworkRetryCount, 5);
+                controller->_ios6DialogFiltersNetworkRetryCount++;
+                NSTimeInterval delay = MIN(8.0, 0.5 * (1 << retryCount));
+                TGDialogListControllerReference *retryReference = controller->_ios6LifetimeReference;
+                TGDispatchAfter(delay, dispatch_get_main_queue(), ^
+                {
+                    [retryReference withValue:^(void *retryValue)
+                    {
+                        TGDialogListController *retryController = (__bridge TGDialogListController *)retryValue;
+                        retryController->_ios6DialogFiltersNetworkRetryScheduled = false;
+                        [retryController ios6ReloadDialogFilters:true];
+                    }];
+                });
+            }
+        }];
+    } completed:nil]];
+}
+
+- (void)ios6DialogFiltersUpdated:(NSNotification *)__unused notification
+{
+    _ios6DialogFiltersLastRefreshTime = 0.0;
+    [self ios6ReloadDialogFilters:true];
+}
+
+- (void)ios6FolderTabPressed:(UIButton *)button
+{
+    NSInteger index = button.tag - 6100;
+    [self ios6SelectDialogFilterAtIndex:index];
+}
+
+- (void)ios6UpdateFolderTabs
+{
+    if (_ios6FolderTabsScrollView == nil)
+        return;
+    if (cpuCoreCount() == 1 && _tableView != nil && (_tableView.dragging || _tableView.tracking || _tableView.decelerating))
+    {
+        _ios6FolderTabsUpdatePending = true;
+        return;
+    }
+    _ios6FolderTabsUpdatePending = false;
+
+    bool brandedStyle = false;
+    bool classicStyle = [TGPresentation classicIOS6Style];
+    bool classicDarkStyle = TGDialogListClassicIOS6DarkStyle(self.presentation);
+    _ios6FolderTabsView.backgroundColor = brandedStyle ? UIColorRGB(0xf7f7f7) : (classicStyle ? (classicDarkStyle ? self.presentation.pallete.backgroundColor : UIColorRGB(0xf7f7f7)) : self.presentation.pallete.backgroundColor);
+    _ios6FolderTabsScrollView.backgroundColor = [UIColor clearColor];
+    _ios6FolderTabsSeparatorView.backgroundColor = brandedStyle ? UIColorRGB(0x9d9d9d) : (classicStyle ? (classicDarkStyle ? self.presentation.pallete.barSeparatorColor : UIColorRGB(0xc8c8c8)) : self.presentation.pallete.separatorColor);
+    _ios6FolderEmptyLabel.textColor = brandedStyle ? UIColorRGB(0x7a7a7a) : (classicStyle ? (classicDarkStyle ? self.presentation.pallete.secondaryTextColor : UIColorRGB(0x8e8e93)) : self.presentation.pallete.secondaryTextColor);
+
+    NSArray *folderSourceItems = brandedStyle ? nil : [self ios6FolderSourceItems];
+    NSMutableArray *unreadCounts = brandedStyle ? nil : [[NSMutableArray alloc] initWithCapacity:_ios6DialogFilters.count];
+    NSMutableString *stateKey = [[NSMutableString alloc] initWithFormat:@"%d|%d|%d|%d|%.0f", brandedStyle ? 1 : 0, classicStyle ? 1 : 0, classicDarkStyle ? 1 : 0, _ios6SelectedDialogFilterId, self.view.bounds.size.width];
+    for (NSDictionary *filter in _ios6DialogFilters)
+    {
+        if (brandedStyle)
+            [stateKey appendFormat:@"|%d:%@", [filter[@"id"] intValue], filter[@"title"]];
+        else
+        {
+            int unread = [self ios6UnreadCountForDialogFilter:filter sourceItems:folderSourceItems];
+            [unreadCounts addObject:@(unread)];
+            [stateKey appendFormat:@"|%d:%d:%@", [filter[@"id"] intValue], unread, filter[@"title"]];
+        }
+    }
+
+    if ([_ios6FolderTabsStateKey isEqualToString:stateKey])
+    {
+        [self ios6UpdateFolderEmptyLabel];
+        return;
+    }
+    _ios6FolderTabsStateKey = [stateKey copy];
+
+    for (UIView *view in [_ios6FolderTabsScrollView.subviews copy])
+        [view removeFromSuperview];
+
+    UIFont *font = TGBoldSystemFontOfSize(13.0f);
+    CGFloat brandedInset = 13.0f;
+    CGFloat brandedSpacing = 18.0f;
+    if (brandedStyle && _ios6DialogFilters.count > 1)
+    {
+        CGFloat totalWidth = 0.0f;
+        for (NSDictionary *filter in _ios6DialogFilters)
+        {
+            CGSize titleSize = [filter[@"title"] sizeWithFont:font];
+            totalWidth += MAX(48.0f, ceil(titleSize.width) + 24.0f);
+        }
+        CGFloat availableSpacing = self.view.bounds.size.width - brandedInset * 2.0f - totalWidth;
+        if (availableSpacing >= 0.0f)
+            brandedSpacing = availableSpacing / (_ios6DialogFilters.count - 1);
+    }
+    CGFloat x = brandedStyle ? brandedInset : 8.0f;
+    NSInteger index = 0;
+    UIButton *selectedButton = nil;
+    for (NSDictionary *filter in _ios6DialogFilters)
+    {
+        NSString *title = filter[@"title"];
+        int unread = brandedStyle ? 0 : [unreadCounts[index] intValue];
+        NSString *badgeText = unread > 999 ? @"999+" : (unread > 0 ? [NSString stringWithFormat:@"%d", unread] : nil);
+        CGSize titleSize = [title sizeWithFont:font];
+        CGFloat badgeWidth = brandedStyle || badgeText.length == 0 ? 0.0f : MAX(18.0f, [badgeText sizeWithFont:TGBoldSystemFontOfSize(11.0f)].width + 10.0f);
+        CGFloat width = brandedStyle ? MAX(48.0f, ceil(titleSize.width) + 24.0f) : MAX(64.0f, titleSize.width + 24.0f + (badgeWidth > 0.0f ? badgeWidth + 5.0f : 0.0f));
+
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+        button.tag = 6100 + index;
+        button.frame = brandedStyle ? CGRectMake(x, 3.0f, width, 27.0f) : CGRectMake(x, 0.0f, width, 37.0f);
+        button.titleLabel.font = font;
+        [button setTitle:title forState:UIControlStateNormal];
+        bool selected = [filter[@"id"] intValue] == _ios6SelectedDialogFilterId;
+        if (brandedStyle)
+        {
+            [button setBackgroundImage:TGDialogListBrandedFolderButtonImage(false) forState:UIControlStateNormal];
+            [button setBackgroundImage:TGDialogListBrandedFolderButtonImage(true) forState:UIControlStateHighlighted];
+            [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            [button setTitleColor:UIColorRGB(0xf4f4f4) forState:UIControlStateHighlighted];
+            [button setTitleShadowColor:UIColorRGBA(0x4d4d4d, 0.85f) forState:UIControlStateNormal];
+            [button setTitleShadowColor:UIColorRGBA(0x3a3a3a, 0.9f) forState:UIControlStateHighlighted];
+            button.titleLabel.shadowOffset = CGSizeMake(0.0f, 1.0f);
+            button.contentEdgeInsets = UIEdgeInsetsMake(0.0f, 12.0f, 1.0f, 12.0f);
+        }
+        else
+        {
+            UIColor *accent = classicStyle ? UIColorRGB(0x2b78c5) : self.presentation.pallete.accentColor;
+            UIColor *normalTitleColor = classicStyle ? (classicDarkStyle ? self.presentation.pallete.secondaryTextColor : UIColorRGB(0x555d66)) : self.presentation.pallete.textColor;
+            [button setTitleColor:selected ? accent : normalTitleColor forState:UIControlStateNormal];
+            [button setTitleColor:[accent colorWithAlphaComponent:0.55f] forState:UIControlStateHighlighted];
+            if (badgeWidth > 0.0f)
+            {
+                button.contentEdgeInsets = UIEdgeInsetsMake(0.0f, 0.0f, 0.0f, badgeWidth + 5.0f);
+                UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(width - badgeWidth - 8.0f, 9.0f, badgeWidth, 18.0f)];
+                badge.backgroundColor = selected ? accent : (classicStyle ? (classicDarkStyle ? self.presentation.pallete.dialogBadgeMutedColor : UIColorRGB(0xa7afb7)) : self.presentation.pallete.secondaryTextColor);
+                badge.textColor = selected && !classicStyle ? self.presentation.pallete.accentContrastColor : [UIColor whiteColor];
+                badge.textAlignment = NSTextAlignmentCenter;
+                badge.font = TGBoldSystemFontOfSize(11.0f);
+                badge.text = badgeText;
+                badge.layer.cornerRadius = 9.0f;
+                badge.clipsToBounds = true;
+                badge.userInteractionEnabled = false;
+                [button addSubview:badge];
+            }
+            if (selected)
+            {
+                UIView *indicator = [[UIView alloc] initWithFrame:CGRectMake(5.0f, 34.0f, width - 10.0f, 3.0f)];
+                indicator.tag = 6199;
+                indicator.backgroundColor = accent;
+                indicator.userInteractionEnabled = false;
+                [button addSubview:indicator];
+            }
+        }
+        if (selected)
+            selectedButton = button;
+        [button addTarget:self action:@selector(ios6FolderTabPressed:) forControlEvents:UIControlEventTouchUpInside];
+        [_ios6FolderTabsScrollView addSubview:button];
+        x += width;
+        if (index + 1 < (NSInteger)_ios6DialogFilters.count)
+            x += brandedStyle ? brandedSpacing : 2.0f;
+        index++;
+    }
+    CGFloat contentHeight = brandedStyle ? 35.0f : 37.0f;
+    CGFloat trailingInset = brandedStyle ? 13.0f : 6.0f;
+    _ios6FolderTabsScrollView.contentSize = CGSizeMake(MAX(self.view.bounds.size.width, x + trailingInset), contentHeight);
+    if (selectedButton != nil && [self ios6FolderTabsHeight] > 0.0f)
+        [_ios6FolderTabsScrollView scrollRectToVisible:CGRectInset(selectedButton.frame, brandedStyle ? -13.0f : -16.0f, 0.0f) animated:false];
+    [self ios6UpdateFolderEmptyLabel];
+}
+
+- (void)ios6LayoutFolderTabs
+{
+    if (_tableView == nil || _ios6FolderTabsView == nil)
+        return;
+
+    CGFloat height = [self ios6FolderTabsHeight];
+    CGFloat width = _tableView.bounds.size.width;
+    _ios6FolderTabsView.hidden = height < FLT_EPSILON;
+    _ios6FolderTabsView.frame = CGRectMake(0.0f, 0.0f, width, height);
+    _ios6FolderTabsScrollView.frame = CGRectMake(0.0f, 0.0f, width, MAX(0.0f, height - 1.0f));
+    _ios6FolderTabsSeparatorView.frame = CGRectMake(0.0f, MAX(0.0f, height - 1.0f), width, height > 0.0f ? 1.0f : 0.0f);
+    [self ios6UpdateFolderEmptyLabel];
+}
+
+- (void)ios6UpdateFolderEmptyLabel
+{
+    if (_ios6FolderEmptyLabel == nil)
+        return;
+    bool show = _ios6SelectedDialogFilterId != 0 && [self ios6VisibleListModel].count == 0 && !_isLoading && !_isDisplayingSearch;
+    _ios6FolderEmptyLabel.hidden = !show;
+    if (show)
+    {
+        CGFloat top = self.controllerInset.top + [self ios6FolderTabsHeight];
+        _ios6FolderEmptyLabel.frame = CGRectMake(20.0f, top + 40.0f, self.view.bounds.size.width - 40.0f, 44.0f);
+        [self.view bringSubviewToFront:_ios6FolderEmptyLabel];
+    }
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
@@ -3722,7 +5684,14 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section
 {
     if (tableView == _tableView)
+    {
+        if (section == 1 && [self ios6FolderTabsHeight] > FLT_EPSILON)
+        {
+            [self ios6LayoutFolderTabs];
+            return _ios6FolderTabsView;
+        }
         return nil;
+    }
     
     if (_searchResultsSections[section][@"title"] == nil || [(NSArray *)_searchResultsSections[section][@"items"] count] == 0)
         return nil;
@@ -3832,7 +5801,7 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section
 {
     if (tableView == _tableView)
-        return 0.0f;
+        return section == 1 ? [self ios6FolderTabsHeight] : 0.0f;
     
     if (((NSString *)_searchResultsSections[section][@"title"]).length == 0 || [(NSArray *)_searchResultsSections[section][@"items"] count] == 0)
         return 0.0f;
@@ -4798,10 +6767,10 @@ NSString *authorNameYou = @"  __TGLocalized__YOU";
     
     _titleLockIconView.presentation = self.presentation;
     _titleLabel.textColor = TGDialogListNavigationTitleColor(self.presentation);
-    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
     _titleLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
     _titleStatusLabel.textColor = TGDialogListNavigationTitleColor(_presentation);
-    _titleStatusLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+    _titleStatusLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
     _titleStatusLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
     _titleStatusSubtitleLabel.textColor = TGDialogListNavigationSubtitleColor(_presentation);
     _titleStatusIndicator.color = _presentation.pallete.navigationSpinnerColor;

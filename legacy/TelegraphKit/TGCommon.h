@@ -27,9 +27,18 @@ extern int TGLocalizedStaticVersion;
 #ifdef __cplusplus
 extern "C" {
 #endif
+typedef enum {
+    TGPerformanceClassConstrained = 0,
+    TGPerformanceClassBalanced = 1,
+    TGPerformanceClassFast = 2,
+    TGPerformanceClassHigh = 3
+} TGPerformanceClass;
+
 int cpuCoreCount();
 bool hasModernCpu();
 int deviceMemorySize();
+TGPerformanceClass devicePerformanceClass();
+int performanceBackgroundWorkerCount();
     
 void TGSetLocalizationFromFile(NSString *filePath);
 NSString *TGLocalized(NSString *s);

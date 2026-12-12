@@ -10,6 +10,8 @@
 #import "TGAppDelegate.h"
 
 #import "TGPresentation.h"
+#import "TGUserBadgeManager.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 const NSTimeInterval typingIntervalFirst = 0.16;
 const NSTimeInterval typingIntervalSecond = 0.14;
@@ -21,7 +23,7 @@ static UIColor *TGClassicAwareNavigationTitleColor(TGPresentation *presentation)
 
 static UIColor *TGClassicAwareNavigationSubtitleColor(TGPresentation *presentation)
 {
-    return [TGPresentation classicIOS6Style] ? UIColorRGB(0xd7e4f0) : presentation.pallete.navigationSubtitleColor;
+    return [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarSubtitleColor() : presentation.pallete.navigationSubtitleColor;
 }
 
 static UIColor *TGClassicAwareNavigationActiveSubtitleColor(TGPresentation *presentation)
@@ -66,6 +68,12 @@ static UIColor *TGClassicAwareNavigationActiveSubtitleColor(TGPresentation *pres
     bool _showStatus;
     
     UIImageView *_arrowView;
+
+    /* Custom badge from the badge server; nil when the peer has none. */
+    UIImageView *_userBadgeView;
+    int64_t _badgeUserId;
+    NSString *_badgeUsername;
+    id _badgeObserver;
 }
 
 @end
@@ -84,12 +92,18 @@ static UIColor *TGClassicAwareNavigationActiveSubtitleColor(TGPresentation *pres
     return self;
 }
 
+- (void)dealloc
+{
+    if (_badgeObserver != nil)
+        [[NSNotificationCenter defaultCenter] removeObserver:_badgeObserver];
+}
+
 - (void)setPresentation:(TGPresentation *)presentation
 {
     _presentation = presentation;
     
     _titleLabel.textColor = TGClassicAwareNavigationTitleColor(presentation);
-    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+    _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
     _titleLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
     _activityIndicator.color = TGClassicAwareNavigationActiveSubtitleColor(presentation);
     _titleModalProgressIndicator.color = presentation.pallete.navigationSpinnerColor;
@@ -133,7 +147,7 @@ static UIColor *TGClassicAwareNavigationActiveSubtitleColor(TGPresentation *pres
         _titleLabel = [[UILabel alloc] init];
         _titleLabel.backgroundColor = [UIColor clearColor];
         _titleLabel.textColor = TGClassicAwareNavigationTitleColor(_presentation);
-        _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+        _titleLabel.shadowColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeBarShadowColor() : [UIColor clearColor];
         _titleLabel.shadowOffset = CGSizeMake(0.0f, -1.0f);
         _titleLabel.font = TGBoldSystemFontOfSize(17.0f);
         [self addSubview:_titleLabel];
@@ -222,6 +236,80 @@ static UIColor *TGClassicAwareNavigationActiveSubtitleColor(TGPresentation *pres
             [self addSubview:_arrowView];
         }
     }
+}
+
+#pragma mark - Custom badge
+
+- (void)setUserBadgeUserId:(int64_t)userId
+{
+    [self setUserBadgeUserId:userId username:nil];
+}
+
+- (void)setUserBadgeUserId:(int64_t)userId username:(NSString *)username
+{
+    _badgeUserId = userId;
+    _badgeUsername = [username copy];
+
+    if (_badgeUserId != 0 && _badgeObserver == nil)
+    {
+        // The image may arrive after the first layout pass, so refresh on change.
+        __weak TGModernConversationTitleView *weakSelf = self;
+        _badgeObserver = [[NSNotificationCenter defaultCenter] addObserverForName:TGUserBadgesUpdatedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *notification)
+        {
+            __strong TGModernConversationTitleView *strongSelf = weakSelf;
+            [strongSelf updateUserBadge];
+        }];
+    }
+
+    [self updateUserBadge];
+}
+
+- (void)updateUserBadge
+{
+    UIImage *badgeImage = [[TGUserBadgeManager instance] badgeImageForUserId:_badgeUserId username:_badgeUsername];
+
+    if (badgeImage == nil)
+    {
+        if (_userBadgeView != nil)
+        {
+            [_userBadgeView removeFromSuperview];
+            _userBadgeView = nil;
+            [self setNeedsLayout];
+        }
+
+        if (_badgeUserId != 0)
+            [[TGUserBadgeManager instance] refresh];
+
+        return;
+    }
+
+    if (_userBadgeView == nil)
+    {
+        _userBadgeView = [[UIImageView alloc] init];
+        _userBadgeView.contentMode = UIViewContentModeScaleAspectFit;
+        _userBadgeView.userInteractionEnabled = false;
+        [self addSubview:_userBadgeView];
+    }
+
+    _userBadgeView.image = badgeImage;
+    [self setNeedsLayout];
+}
+
+/* Places the badge right after the title and returns its trailing edge. */
+- (CGFloat)layoutUserBadgeAfterTitle
+{
+    if (_userBadgeView == nil)
+        return CGRectGetMaxX(_titleLabel.frame);
+
+    _userBadgeView.hidden = false;
+
+    CGFloat badgeHeight = 16.0f;
+    CGSize imageSize = _userBadgeView.image.size;
+    CGFloat badgeWidth = imageSize.height > FLT_EPSILON ? CGFloor(imageSize.width * badgeHeight / imageSize.height) : badgeHeight;
+    badgeWidth = MIN(MAX(badgeWidth, 12.0f), 80.0f);
+
+    _userBadgeView.frame = CGRectMake(CGRectGetMaxX(_titleLabel.frame) + 4.0f, CGRectGetMinY(_titleLabel.frame) + 2.0f, badgeWidth, badgeHeight);
+    return CGRectGetMaxX(_userBadgeView.frame);
 }
 
 - (void)_setStatus:(id)status animated:(bool)animated
@@ -826,11 +914,13 @@ static UIView *findNavigationBar(UIView *view)
             _titleLabel.frame = CGRectMake(titleOrigin.x + titleHorizontalOffset, titleOrigin.y, titleLabelSize.width, titleLabelSize.height);
             _statusLabel.frame = CGRectMake(statusHorizontalAdjustment + (_typingStatus == nil ? 0.0f : 10.0f) + CGFloor((bounds.size.width - statusLabelSize.width) / 2.0f), 2.0f + statusPortraitOffset, statusLabelSize.width, statusLabelSize.height);
             
+            CGFloat titleTrailingEdge = [self layoutUserBadgeAfterTitle];
+            
             if (_arrowView != nil) {
                 CGSize arrowSize = _arrowView.image.size;
                 arrowSize.width *= 0.6f;
                 arrowSize.height *= 0.6f;
-                _arrowView.frame = CGRectMake(CGRectGetMaxX(_titleLabel.frame) + 3.0f, CGRectGetMinY(_titleLabel.frame) + 8.0f, arrowSize.width, arrowSize.height);
+                _arrowView.frame = CGRectMake(titleTrailingEdge + 3.0f, CGRectGetMinY(_titleLabel.frame) + 8.0f, arrowSize.width, arrowSize.height);
             }
             
             if (_toggleIcon != nil) {
@@ -881,6 +971,10 @@ static UIView *findNavigationBar(UIView *view)
             
             _titleLabel.frame = CGRectMake(titleOrigin.x + titleHorizontalOffset, titleOrigin.y, titleLabelSize.width, titleLabelSize.height);
             _statusLabel.frame = CGRectMake(CGFloor((bounds.size.width - commonWidth) / 2.0f) + totalTitleWidth + spacing, -9.0f + TGRetinaPixel + statusLandscapeOffset, statusLabelSize.width, statusLabelSize.height);
+            
+            // In landscape the status sits directly to the right of the title,
+            // so there is no room for the badge without overlapping it.
+            _userBadgeView.hidden = true;
             
             if (_toggleIcon != nil) {
                 _toggleIcon.frame = CGRectOffset(_toggleIcon.bounds, CGFloor((bounds.size.width - commonWidth) / 2.0f) + totalTitleWidth + spacing, -9.0f + TGRetinaPixel + statusLandscapeOffset + 3.0f);

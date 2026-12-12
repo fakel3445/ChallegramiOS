@@ -2,6 +2,7 @@
 
 #import "LegacyComponentsInternal.h"
 #import "TGColor.h"
+#import "TGIOS6Theme.h"
 
 #import "TGImageUtils.h"
 #import "TGFont.h"
@@ -16,78 +17,83 @@
 
 static bool TGSearchBarClassicIOS6Style(void)
 {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:@"TGClassicIOS6Style"];
+    return TGIOS6ThemeEnabled();
 }
 
-// ========== КРАСНАЯ ТЕМА ДЛЯ ПОЛЯ ПОИСКА ==========
+/*
+ * Inset search field for the iOS 6 chrome.
+ *
+ * Colours come from the active variant, so the field follows the navigation bar
+ * instead of being a fixed red pill. Not cached: the variant changes when the
+ * user switches theme, and the bitmap is 30x30 px.
+ */
 static UIImage *TGSearchBarClassicFieldImage(void)
 {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(30.0f, 30.0f), false, 0.0f);
     CGContextRef context = UIGraphicsGetCurrentContext();
     CGRect rect = CGRectMake(0.5f, 0.5f, 29.0f, 29.0f);
     UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:rect cornerRadius:14.5f];
-    
-    // Заливка — светлый красный
+
+    UIColor *fieldColor = TGIOS6ThemeSearchFieldColor();
+    UIColor *borderColor = TGIOS6ThemeSearchFieldBorderColor();
+
+    // Inset shadow, then a light-to-lighter gradient so the field reads as sunken.
     CGContextSaveGState(context);
-    CGContextSetShadowWithColor(context, CGSizeMake(0.0f, 1.0f), 1.0f, UIColorRGBA(0x000000, 0.32f).CGColor);
-    CGContextSetFillColorWithColor(context, UIColorRGB(0xffe6e6).CGColor); // Светло-красный фон
+    CGContextSetShadowWithColor(context, CGSizeMake(0.0f, 1.0f), 1.0f, [[UIColor blackColor] colorWithAlphaComponent:0.32f].CGColor);
+    CGContextSetFillColorWithColor(context, fieldColor.CGColor);
     CGContextAddPath(context, path.CGPath);
     CGContextFillPath(context);
     CGContextRestoreGState(context);
-    
-    // Градиент — от красного к розовому
+
     CGContextSaveGState(context);
     CGContextAddPath(context, path.CGPath);
     CGContextClip(context);
+    NSArray *colors = @[(id)TGIOS6ThemeShadeColor(fieldColor, 0.92f).CGColor,
+                        (id)fieldColor.CGColor];
+    CGFloat locations[] = {0.0f, 0.65f};
     CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-    CGFloat components[] =
-    {
-        0.90f, 0.50f, 0.50f, 1.0f,  // красный
-        1.00f, 0.75f, 0.75f, 1.0f,  // розовый
-        0.95f, 0.60f, 0.60f, 1.0f   // средне-красный
-    };
-    CGFloat locations[] = {0.0f, 0.18f, 1.0f};
-    CGGradientRef gradient = CGGradientCreateWithColorComponents(colorSpace, components, locations, 3);
-    CGContextDrawLinearGradient(context, gradient, CGPointMake(0.0f, 0.0f), CGPointMake(0.0f, 30.0f), 0);
+    CGGradientRef gradient = CGGradientCreateWithColors(colorSpace, (__bridge CFArrayRef)colors, locations);
+    CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0.0f, 30.0f), 0);
     CGGradientRelease(gradient);
     CGColorSpaceRelease(colorSpace);
     CGContextRestoreGState(context);
-    
-    // Обводка — тёмно-красная
+
+    // Outer rim plus a softer inner rim, as on the original control.
     CGContextSetLineWidth(context, 1.0f);
-    CGContextSetStrokeColorWithColor(context, UIColorRGB(0x8b0000).CGColor); // Тёмно-красный
+    CGContextSetStrokeColorWithColor(context, borderColor.CGColor);
     CGContextAddPath(context, path.CGPath);
     CGContextStrokePath(context);
-    CGContextSetStrokeColorWithColor(context, UIColorRGBA(0xff0000, 0.72f).CGColor);
+    CGContextSetStrokeColorWithColor(context, [borderColor colorWithAlphaComponent:0.45f].CGColor);
     CGContextAddPath(context, [UIBezierPath bezierPathWithRoundedRect:CGRectInset(rect, 1.0f, 1.0f) cornerRadius:13.5f].CGPath);
     CGContextStrokePath(context);
-    
+
     UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     return [image stretchableImageWithLeftCapWidth:14 topCapHeight:14];
 }
 
-// ========== ФОН ПОИСКОВОЙ ПАНЕЛИ ==========
+/*
+ * Glossy backdrop of the search bar. Reuses the navigation bar gradient so the
+ * two read as one piece of chrome in every variant.
+ */
 static UIImage *TGSearchBarClassicBackgroundImage(void)
 {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(1.0f, 44.0f), true, 0.0f);
     CGContextRef context = UIGraphicsGetCurrentContext();
     CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-    // Градиент фона — от тёмно-красного к красному
-    CGFloat components[] =
-    {
-        0.60f, 0.10f, 0.10f, 1.0f,  // тёмно-красный
-        0.80f, 0.20f, 0.20f, 1.0f   // красный
-    };
+    NSArray *colors = @[(id)TGIOS6ThemeBarBottomColor().CGColor, (id)TGIOS6ThemeBarTopColor().CGColor];
     CGFloat locations[] = {0.0f, 1.0f};
-    CGGradientRef gradient = CGGradientCreateWithColorComponents(colorSpace, components, locations, 2);
+    CGGradientRef gradient = CGGradientCreateWithColors(colorSpace, (__bridge CFArrayRef)colors, locations);
     CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0.0f, 44.0f), 0);
     CGGradientRelease(gradient);
     CGColorSpaceRelease(colorSpace);
-    CGContextSetFillColorWithColor(context, UIColorRGBA(0xffffff, 0.70f).CGColor);
+
+    // Top highlight and the hairline that separates the bar from the list.
+    CGContextSetFillColorWithColor(context, [[UIColor whiteColor] colorWithAlphaComponent:0.35f].CGColor);
     CGContextFillRect(context, CGRectMake(0.0f, 0.0f, 1.0f, 1.0f));
-    CGContextSetFillColorWithColor(context, UIColorRGB(0x8b0000).CGColor); // Тёмно-красная линия внизу
+    CGContextSetFillColorWithColor(context, TGIOS6ThemeBarSeparatorColor().CGColor);
     CGContextFillRect(context, CGRectMake(0.0f, 43.0f, 1.0f, 1.0f));
+
     UIImage *image = [UIGraphicsGetImageFromCurrentImageContext() stretchableImageWithLeftCapWidth:0 topCapHeight:21];
     UIGraphicsEndImageContext();
     return image;
@@ -267,7 +273,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             }
         }
         
-        // ========== КРАСНАЯ ТЕМА ==========
+        // ========== РљР РђРЎРќРђРЇ РўР•РњРђ ==========
         if (TGSearchBarClassicIOS6Style() && (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain || _style == TGSearchBarStyleLightAlwaysPlain || _style == TGSearchBarStyleHeader))
         {
             backgroundManualImage = TGSearchBarClassicBackgroundImage();
@@ -299,8 +305,8 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         _textFieldBackground.userInteractionEnabled = false;
         [_wrappingView addSubview:_textFieldBackground];
         
-        // ========== ЧЁРНЫЙ ТЕКСТ ПЛЕЙСХОЛДЕРА ==========
-        UIColor *placeholderColor = UIColorRGB(0x000000); // ЧЁРНЫЙ
+        // Follows the variant with the iOS 6 chrome, the palette otherwise.
+        UIColor *placeholderColor = TGSearchBarClassicIOS6Style() ? TGIOS6ThemeSearchPlaceholderColor() : UIColorRGB(0x8e8e93);
         
         _placeholderLabel = [[UILabel alloc] init];
         _placeholderLabel.textAlignment = NSTextAlignmentLeft;
@@ -319,7 +325,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         _prefixLabel.font = TGSystemFontOfSize(style == TGSearchBarStyleLightAlwaysPlain ? 16.0f : 14.0f);
         [_wrappingView addSubview:_prefixLabel];
         
-        // ========== КРАСНАЯ ИКОНКА ПОИСКА ==========
+        // ========== РљР РђРЎРќРђРЇ РРљРћРќРљРђ РџРћРРЎРљРђ ==========
         UIImage *iconImage = nil;
         if (_style == TGSearchBarStyleDefault)
         {
@@ -331,7 +337,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         }
         else if (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain || _style == TGSearchBarStyleHeader)
         {
-            iconImage = [TGSearchBar searchBarIcon:UIColorRGB(0xcc0000)]; // КРАСНЫЙ
+            iconImage = [TGSearchBar searchBarIcon:TGIOS6ThemeControlAccentColor()];
         }
         else if (_style == TGSearchBarStyleLightAlwaysPlain || _style == TGSearchBarStyleKeyboard)
         {
@@ -345,7 +351,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
     return self;
 }
 
-// ========== КРАСНАЯ ИКОНКА ==========
+// ========== РљР РђРЎРќРђРЇ РРљРћРќРљРђ ==========
 + (UIImage *)searchBarIcon:(UIColor *)color
 {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(13, 13), false, 0.0f);
@@ -422,10 +428,14 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
     
     _customSearchActivityIndicator.color = _pallete.placeholderColor;
     
-    // ========== ЧЁРНЫЙ ТЕКСТ ==========
-    _customTextField.textColor = UIColorRGB(0x000000); // ЧЁРНЫЙ
-    _prefixLabel.textColor = UIColorRGB(0x000000);
-    _placeholderLabel.textColor = UIColorRGB(0x000000);
+    // With the iOS 6 chrome on, the field is a light inset surface, so its text
+    // colours come from the active variant rather than from the modern palette.
+    bool searchClassicStyle = TGSearchBarClassicIOS6Style();
+    UIColor *fieldTextColor = searchClassicStyle ? TGIOS6ThemeSearchTextColor() : (pallete != nil ? pallete.textColor : UIColorRGB(0x000000));
+    UIColor *fieldPlaceholderColor = searchClassicStyle ? TGIOS6ThemeSearchPlaceholderColor() : (pallete != nil ? pallete.placeholderColor : UIColorRGB(0x8e8e93));
+    _customTextField.textColor = fieldTextColor;
+    _prefixLabel.textColor = fieldTextColor;
+    _placeholderLabel.textColor = fieldPlaceholderColor;
     
     [UIView performWithoutAnimation:^
      {
@@ -436,7 +446,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
          if (shouldFlip)
              [_customTextField becomeFirstResponder];
      }];
-    _customSearchIcon.image = [TGSearchBar searchBarIcon:UIColorRGB(0xcc0000)]; // КРАСНЫЙ
+    _customSearchIcon.image = [TGSearchBar searchBarIcon:TGIOS6ThemeControlAccentColor()];
     [_customClearButton setBackgroundImage:_pallete.clearIcon forState:UIControlStateNormal];
     
     _normalTextFieldBackgroundImage = nil;
@@ -448,8 +458,9 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
     
     if (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain || _style == TGSearchBarStyleLightAlwaysPlain || _style == TGSearchBarStyleHeader || _style == TGSearchBarStyleKeyboard)
     {
-        // ========== КРАСНАЯ КНОПКА ОТМЕНЫ ==========
-        [(TGModernButton *)_customCancelButton setTitleColor:UIColorRGB(0x949494)]; // КРАСНЫЙ
+        // The cancel caption sits on the glossy bar in classic mode, so it uses
+        // white there and the palette accent with the modern chrome.
+        [(TGModernButton *)_customCancelButton setTitleColor:TGSearchBarClassicIOS6Style() ? [UIColor whiteColor] : (pallete != nil ? pallete.accentColor : UIColorRGB(0x007ee5))];
         
         UIGraphicsBeginImageContextWithOptions(CGSizeMake(1.0f, 3.0f), false, 0.0f);
         CGContextRef context = UIGraphicsGetCurrentContext();
@@ -497,7 +508,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         if (backgroundManualActiveImage != nil)
             _customActiveBackgroundView.image = backgroundManualActiveImage;
         
-        // ========== КРАСНАЯ ТЕМА ==========
+        // ========== РљР РђРЎРќРђРЇ РўР•РњРђ ==========
         if (TGSearchBarClassicIOS6Style())
         {
             UIImage *classicBackground = TGSearchBarClassicBackgroundImage();
@@ -507,7 +518,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
     }
 }
 
-// ========== КРАСНОЕ ПОЛЕ ВВОДА ==========
+// ========== РљР РђРЎРќРћР• РџРћР›Р• Р’Р’РћР”Рђ ==========
 - (UIImage *)normalTextFieldBackgroundImage
 {
     if (TGSearchBarClassicIOS6Style() && (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain || _style == TGSearchBarStyleLightAlwaysPlain || _style == TGSearchBarStyleHeader))
@@ -518,7 +529,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
     }
     
     if (_highContrast) {
-        UIColor *highContrastColor = _pallete != nil ? _pallete.highContrastBackgroundColor : UIColorRGB(0xffe6e6); // Светло-красный
+        UIColor *highContrastColor = _pallete != nil ? _pallete.highContrastBackgroundColor : UIColorRGB(0xffffff);
         CGFloat diameter = 14.0f;
         UIGraphicsBeginImageContextWithOptions(CGSizeMake(diameter, diameter), false, 0.0f);
         CGContextRef context = UIGraphicsGetCurrentContext();
@@ -537,7 +548,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             fileName = @"SearchInputFieldDark.png";
         else if (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain)
         {
-            UIColor *color = _pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xffe6e6); // Светло-красный
+            UIColor *color = _pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xe4e4e6);
             UIGraphicsBeginImageContextWithOptions(CGSizeMake(14.0f, 14.0f), false, 0.0f);
             CGContextRef context = UIGraphicsGetCurrentContext();
             CGContextSetFillColorWithColor(context, color.CGColor);
@@ -554,7 +565,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             CGFloat diameter = 16.0f;
             UIGraphicsBeginImageContextWithOptions(CGSizeMake(diameter, diameter), false, 0.0f);
             CGContextRef context = UIGraphicsGetCurrentContext();
-            CGContextSetFillColorWithColor(context, UIColorRGB(0xffcccc).CGColor); // Светло-красный
+            CGContextSetFillColorWithColor(context, (_pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xe4e4e6)).CGColor);
             CGContextFillEllipseInRect(context, CGRectMake(0.0f, 0.0f, diameter, diameter));
             UIImage *image = [UIGraphicsGetImageFromCurrentImageContext() stretchableImageWithLeftCapWidth:(NSInteger)(diameter / 2.0f) topCapHeight:(NSInteger)(diameter / 2.0f)];
             UIGraphicsEndImageContext();
@@ -567,7 +578,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             CGFloat diameter = 33.0;
             UIGraphicsBeginImageContextWithOptions(CGSizeMake(diameter, diameter), false, 0.0f);
             CGContextRef context = UIGraphicsGetCurrentContext();
-            CGContextSetFillColorWithColor(context, UIColorRGB(0xffcccc).CGColor);
+            CGContextSetFillColorWithColor(context, (_pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xe4e4e6)).CGColor);
             CGContextFillEllipseInRect(context, CGRectMake(0.0f, 0.0f, diameter, diameter));
             UIImage *image = [UIGraphicsGetImageFromCurrentImageContext() stretchableImageWithLeftCapWidth:(NSInteger)(diameter / 2.0f) topCapHeight:(NSInteger)(diameter / 2.0f)];
             UIGraphicsEndImageContext();
@@ -580,7 +591,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             CGFloat diameter = 10.0f;
             UIGraphicsBeginImageContextWithOptions(CGSizeMake(diameter, diameter), false, 0.0f);
             CGContextRef context = UIGraphicsGetCurrentContext();
-            CGContextSetFillColorWithColor(context, UIColorRGB(0xffcccc).CGColor);
+            CGContextSetFillColorWithColor(context, (_pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xe4e4e6)).CGColor);
             CGContextFillEllipseInRect(context, CGRectMake(0.0f, 0.0f, diameter, diameter));
             UIImage *headerImage = [UIGraphicsGetImageFromCurrentImageContext() stretchableImageWithLeftCapWidth:(NSInteger)(diameter / 2.0f) topCapHeight:(NSInteger)(diameter / 2.0f)];
             UIGraphicsEndImageContext();
@@ -615,7 +626,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
             fileName = @"SearchInputFieldDark.png";
         else if (_style == TGSearchBarStyleLight || _style == TGSearchBarStyleLightPlain)
         {
-            UIColor *color = _pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xffcccc);
+            UIColor *color = _pallete != nil ? _pallete.backgroundColor : UIColorRGB(0xe4e4e6);
             UIGraphicsBeginImageContextWithOptions(CGSizeMake(14.0f, 14.0f), false, 0.0f);
             CGContextRef context = UIGraphicsGetCurrentContext();
             CGContextSetFillColorWithColor(context, color.CGColor);
@@ -666,7 +677,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         _customTextField.autocapitalizationType = UITextAutocapitalizationTypeNone;
         _customTextField.autocorrectionType = UITextAutocorrectionTypeNo;
         
-        // ========== ЧЁРНЫЙ ТЕКСТ ==========
+        // ========== Р§РЃР РќР«Р™ РўР•РљРЎРў ==========
         UIColor *textColor = UIColorRGB(0x000000);
         UIImage *clearImage = TGImageNamed(@"SearchBarClearIcon.png");
         
@@ -702,8 +713,8 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         _customCancelButton = [[TGModernButton alloc] initWithFrame:CGRectMake(textFieldBackgroundFrame.origin.x + textFieldBackgroundFrame.size.width + 10, 0, _cancelButtonWidth, [self baseHeight])];
         [_customCancelButton setTitle:TGLocalized(@"Common.Cancel") forState:UIControlStateNormal];
         
-        // ========== КРАСНАЯ КНОПКА ОТМЕНЫ ==========
-        UIColor *buttonColor = UIColorRGB(0xcc0000);
+        // Cancel button follows the active accent colour.
+        UIColor *buttonColor = TGIOS6ThemeControlAccentColor();
         
         [(TGModernButton *)_customCancelButton setTitleColor:buttonColor];
         _customCancelButton.titleLabel.font = TGSystemFontOfSize(17.0f);
@@ -1026,7 +1037,7 @@ static UIImage *TGSearchBarClassicBackgroundImage(void)
         [_customSegmentedControl setBackgroundImage:_pallete != nil ? _pallete.segmentedControlHighlightedImage : TGComponentsImageNamed(@"ModernSegmentedControlHighlighted.png") forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
         [_customSegmentedControl setDividerImage:_pallete != nil ? _pallete.segmentedControlDividerImage : TGComponentsImageNamed(@"ModernSegmentedControlDivider.png") forLeftSegmentState:UIControlStateNormal rightSegmentState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
         
-        [_customSegmentedControl setTitleTextAttributes:@{UITextAttributeTextColor:_pallete != nil ? _pallete.accentColor : UIColorRGB(0xcc0000), UITextAttributeTextShadowColor: [UIColor clearColor], UITextAttributeFont: TGSystemFontOfSize(13)} forState:UIControlStateNormal];
+        [_customSegmentedControl setTitleTextAttributes:@{UITextAttributeTextColor:_pallete != nil ? _pallete.accentColor : TGIOS6ThemeControlAccentColor(), UITextAttributeTextShadowColor: [UIColor clearColor], UITextAttributeFont: TGSystemFontOfSize(13)} forState:UIControlStateNormal];
         [_customSegmentedControl setTitleTextAttributes:@{UITextAttributeTextColor:_pallete != nil ? _pallete.accentContrastColor : [UIColor whiteColor], UITextAttributeTextShadowColor: [UIColor clearColor], UITextAttributeFont: TGSystemFontOfSize(13)} forState:UIControlStateSelected];
         
         _customSegmentedControl.frame = CGRectMake(0, _customScopeButtonContainer.frame.size.height - 29.0f, _customScopeButtonContainer.frame.size.width, 29.0f);

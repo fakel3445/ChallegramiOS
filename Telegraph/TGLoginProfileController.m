@@ -744,7 +744,7 @@
     if (imageData == nil)
         return;
     
-    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:110x110"];
+    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:110x110")];
     UIImage *avatarImage = filter(image);
     
     _avatarView.hidden = false;
@@ -754,7 +754,7 @@
     _avatarView.image = avatarImage;
     
     _dataForPhotoUpload = imageData;
-    _imageForPhotoUpload = ([TGRemoteImageView imageProcessorForName:@"circle:64x64"])(image);
+    _imageForPhotoUpload = ([TGRemoteImageView imageProcessorForName:(@"circle:64x64")])(image);
 }
 
 #pragma mark -
@@ -872,7 +872,7 @@
             if (imageData == nil)
                 return;
             
-            TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:110x110"];
+            TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:110x110")];
             UIImage *toImage = filter(image);
             
             [_avatarView viewWithTag:123].alpha = 0.0f;
@@ -889,7 +889,7 @@
                 _avatarView.image = toImage;
                 
                 _dataForPhotoUpload = imageData;
-                _imageForPhotoUpload = ([TGRemoteImageView imageProcessorForName:@"circle:64x64"])(image);
+                _imageForPhotoUpload = ([TGRemoteImageView imageProcessorForName:(@"circle:64x64")])(image);
                 
                 [UIView animateWithDuration:0.25 animations:^
                 {

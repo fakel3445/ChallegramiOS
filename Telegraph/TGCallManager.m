@@ -486,8 +486,10 @@
                 [hashedData appendData:gA];
                 NSData *visKeyHash = MTSha256(hashedData);
                 
-                context.context = [[TGCallOngoingContext alloc] initWithCallId:confirmedContext.callId accessHash:confirmedContext.accessHash date:confirmedContext.date adminId:confirmedContext.adminId participantId:confirmedContext.participantId key:key keyFingerprint:keyId defaultConnection:confirmedContext.defaultConnection alternativeConnections:confirmedContext.alternativeConnections webrtcConnections:confirmedContext.webrtcConnections customParameters:confirmedContext.customParameters];
-                [self setContextState:internalId state:[[TGCallStateData alloc] initWithInternalId:@(internalId) callId:confirmedContext.callId accessHash:confirmedContext.accessHash state:TGCallStateOngoing peerId:confirmedContext.participantId connection:[[TGCallConnection alloc] initWithKey:key keyHash:visKeyHash defaultConnection:confirmedContext.defaultConnection alternativeConnections:confirmedContext.alternativeConnections webrtcConnections:confirmedContext.webrtcConnections customParameters:confirmedContext.customParameters] hungUpOutside:false needsRating:false needsDebug:false error:nil]];
+                TGLog(@"IOS6CALL manager.confirmed.protocol call=%lld min=%d max=%d versions=%@ webrtc=%d", confirmedContext.callId, confirmedContext.minLayer, confirmedContext.maxLayer, confirmedContext.libraryVersions, (int)confirmedContext.webrtcConnections.count);
+                context.context = [[TGCallOngoingContext alloc] initWithCallId:confirmedContext.callId accessHash:confirmedContext.accessHash date:confirmedContext.date adminId:confirmedContext.adminId participantId:confirmedContext.participantId key:key keyFingerprint:keyId defaultConnection:confirmedContext.defaultConnection alternativeConnections:confirmedContext.alternativeConnections webrtcConnections:confirmedContext.webrtcConnections customParameters:confirmedContext.customParameters minLayer:confirmedContext.minLayer maxLayer:confirmedContext.maxLayer libraryVersions:confirmedContext.libraryVersions];
+                TGCallConnection *connection = [[TGCallConnection alloc] initWithKey:key keyHash:visKeyHash defaultConnection:confirmedContext.defaultConnection alternativeConnections:confirmedContext.alternativeConnections webrtcConnections:confirmedContext.webrtcConnections customParameters:confirmedContext.customParameters minLayer:confirmedContext.minLayer maxLayer:confirmedContext.maxLayer libraryVersions:confirmedContext.libraryVersions];
+                [self setContextState:internalId state:[[TGCallStateData alloc] initWithInternalId:@(internalId) callId:confirmedContext.callId accessHash:confirmedContext.accessHash state:TGCallStateOngoing peerId:confirmedContext.participantId connection:connection hungUpOutside:false needsRating:false needsDebug:false error:nil]];
             } else {
                 [self setContextState:internalId state:[[TGCallStateData alloc] initWithInternalId:@(internalId) callId:0 accessHash:0 state:TGCallStateEnded peerId:0 connection:nil hungUpOutside:false needsRating:false needsDebug:false error:@"FINGERPRINT_MISMATCH"]];
                 
@@ -505,7 +507,9 @@
             [hashedData appendData:previousContext.gA];
             NSData *visKeyHash = MTSha256(hashedData);
             
-            [self setContextState:internalId state:[[TGCallStateData alloc] initWithInternalId:@(internalId) callId:ongoingContext.callId accessHash:ongoingContext.accessHash state:TGCallStateOngoing peerId:ongoingContext.participantId connection:[[TGCallConnection alloc] initWithKey:ongoingContext.key keyHash:visKeyHash defaultConnection:ongoingContext.defaultConnection alternativeConnections:ongoingContext.alternativeConnections webrtcConnections:ongoingContext.webrtcConnections customParameters:ongoingContext.customParameters] hungUpOutside:false needsRating:false needsDebug:false error:nil]];
+            TGLog(@"IOS6CALL manager.ongoing.protocol call=%lld min=%d max=%d versions=%@ webrtc=%d", ongoingContext.callId, ongoingContext.minLayer, ongoingContext.maxLayer, ongoingContext.libraryVersions, (int)ongoingContext.webrtcConnections.count);
+            TGCallConnection *ongoingConnection = [[TGCallConnection alloc] initWithKey:ongoingContext.key keyHash:visKeyHash defaultConnection:ongoingContext.defaultConnection alternativeConnections:ongoingContext.alternativeConnections webrtcConnections:ongoingContext.webrtcConnections customParameters:ongoingContext.customParameters minLayer:ongoingContext.minLayer maxLayer:ongoingContext.maxLayer libraryVersions:ongoingContext.libraryVersions];
+            [self setContextState:internalId state:[[TGCallStateData alloc] initWithInternalId:@(internalId) callId:ongoingContext.callId accessHash:ongoingContext.accessHash state:TGCallStateOngoing peerId:ongoingContext.participantId connection:ongoingConnection hungUpOutside:false needsRating:false needsDebug:false error:nil]];
         }
     } else if ([context.context isKindOfClass:[TGCallOngoingContext class]]) {
         if ([toCallContext isKindOfClass:[TGCallConfirmedContext class]])
@@ -685,7 +689,7 @@
 - (TGCallSession *)sessionForIncomingCallWithInternalId:(id)internalId {
     __block TGCallSession *session;
     [_queue dispatchSync:^{
-        session = [_callContexts[internalId] session];
+        session = [(TGCallContext *)_callContexts[internalId] session];
     }];
     return session;
 }

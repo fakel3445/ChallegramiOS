@@ -111,6 +111,8 @@
 - (bool)isEditingControlsTracking;
 - (bool)isEditingControlsExpanded;
 - (void)setEditingConrolsExpanded:(bool)expanded animated:(bool)animated;
+- (void)setSwipeActionsEnabled:(bool)enabled;
+- (void)setFastScrolling:(bool)fastScrolling;
 
 - (void)animateHighlight;
 

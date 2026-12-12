@@ -360,6 +360,13 @@ static CGRect validatedRect(CGRect value) {
     }
 }
 
+- (void)setSwipeGesturesEnabled:(bool)enabled {
+    if (!enabled && [self isExpanded])
+        [self setExpanded:false animated:false];
+
+    _scroller.scrollEnabled = enabled;
+}
+
 - (void)resetButtons {
     void(^processButtons)(NSArray *, NSMutableArray *, SEL) = ^(NSArray *buttonTypes, NSMutableArray *buttons, SEL action)
     {

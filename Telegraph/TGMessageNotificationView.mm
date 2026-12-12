@@ -18,6 +18,8 @@
 
 #import "TGNotificationMessageLabel.h"
 
+#import "TGPresentation.h"
+
 @interface TGMessageNotificationView ()
 
 @property (nonatomic, strong) UIView *backgroundView;
@@ -349,7 +351,7 @@
         });
         
         if (_avatarUrl != nil)
-            [_avatarView loadImage:_avatarUrl filter:@"circle:44x44" placeholder:placeholder];
+            [_avatarView loadImage:_avatarUrl filter:(@"circle:44x44") placeholder:placeholder];
         else if (_authorUid < 0 && TGPeerIdIsChannel(_conversationId)) {
             [_avatarView loadGroupPlaceholderWithSize:CGSizeMake(44.0f, 44.0f) conversationId:_conversationId title:_firstName placeholder:placeholder];
         } else {

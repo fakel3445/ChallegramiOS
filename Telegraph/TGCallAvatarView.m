@@ -6,6 +6,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGLetteredAvatarView.h"
 
+#import "TGPresentation.h"
+
 const NSInteger TGCallSpeechRippleMaxCount = 2;
 const NSTimeInterval TGCallSpeechRippleInterval = 0.25;
 const NSTimeInterval TGCallSpeechRippleThreshold = 0.32;
@@ -167,7 +169,7 @@ const CGFloat TGCallAvatarNormalScale = 0.75f;
         
         if (state.peer.photoUrlSmall.length > 0)
         {
-            [_avatarView loadImage:state.peer.photoFullUrlBig filter:@"circle:128x128" placeholder:placeholder];
+            [_avatarView loadImage:state.peer.photoFullUrlBig filter:(@"circle:128x128") placeholder:placeholder];
         }
         else
         {

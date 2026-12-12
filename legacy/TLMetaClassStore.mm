@@ -9325,6 +9325,46 @@ TLConstructedValue TLMetaClassStore::constructValue(NSInputStream *is, int32_t s
     
     switch (signature)
     {
+        // QR login: auth.LoginToken is polymorphic and has no generated class in
+        // this fork. NOTE: this copy of the file is NOT the one the Xcode target
+        // compiles (that is legacy/TL/TLMetaClassStore.mm); the cases are kept
+        // here only so the two copies stay in sync.
+        case (int32_t)0x629f1980: // auth.loginToken expires:int token:bytes
+        {
+            int32_t expires = [is readInt32];
+            NSData *tokenData = [is readBytes];
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @0,
+                                     @"expires": @(expires),
+                                     @"token": (tokenData ?: [NSData data]) };
+            return result;
+        }
+        case (int32_t)0x068e9916: // auth.loginTokenMigrateTo dc_id:int token:bytes
+        {
+            int32_t dcId = [is readInt32];
+            NSData *tokenData = [is readBytes];
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @1,
+                                     @"dcId": @(dcId),
+                                     @"token": (tokenData ?: [NSData data]) };
+            return result;
+        }
+        case (int32_t)0x390d5c5e: // auth.loginTokenSuccess authorization:auth.Authorization
+        {
+            // The nested auth.Authorization is a registered class, so read it
+            // through the normal object path.
+            int32_t authSignature = [is readInt32];
+            id authorization = TLMetaClassStore::constructObject(is, authSignature, environment, nil, error);
+            if (error != nil && *error != nil)
+                return TLConstructedValue();
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @2,
+                                     @"authorization": (authorization ?: [NSNull null]) };
+            return result;
+        }
         case TL_INT32_CONSTRUCTOR:
         {
             TLConstructedValue result;

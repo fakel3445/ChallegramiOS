@@ -191,10 +191,10 @@
             if (animated)
             {
                 UIImage *currentImage = [_avatarView currentImage];
-                [_avatarView loadImage:_avatarUrl filter:@"circle:40x40" placeholder:(currentImage != nil ? currentImage : (_isChat ? placeholder : placeholder)) forceFade:true];
+                [_avatarView loadImage:_avatarUrl filter:(@"circle:40x40") placeholder:(currentImage != nil ? currentImage : (_isChat ? placeholder : placeholder)) forceFade:true];
             }
             else
-                [_avatarView loadImage:_avatarUrl filter:@"circle:40x40" placeholder:(_isChat ? placeholder : placeholder)];
+                [_avatarView loadImage:_avatarUrl filter:(@"circle:40x40") placeholder:(_isChat ? placeholder : placeholder)];
         }
     }
     else

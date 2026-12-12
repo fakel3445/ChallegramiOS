@@ -18,6 +18,7 @@
 #import "TGMusicAudioMessageModel.h"
 #import "TGCallMessageViewModel.h"
 #import "TGRoundMessageViewModel.h"
+#import "TGAnimatedStickerView.h"
 #import "TGHoleMessageViewModel.h"
 
 #import "TGPreparedLocalDocumentMessage.h"
@@ -27,6 +28,8 @@
 #import "TGModernCollectionCell.h"
 
 #import "TGInterfaceAssets.h"
+
+#import "TGDeletedMessageKeeper.h"
 
 #import <map>
 #import <CommonCrypto/CommonDigest.h>
@@ -68,6 +71,72 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
 
 @end
 
+/*
+ * True for a video attachment that is flagged as a video note but does not look
+ * like one.
+ *
+ * Messages stored by earlier builds have roundMessage set on gif-like mp4s, so
+ * the flag alone cannot be trusted when picking a view model. A real video note
+ * is square and has a non-zero duration; anything else (a gif, a landscape clip)
+ * must use the normal media layout instead of being cropped into a circle.
+ */
+static bool TGIOS6VideoAttachmentIsGenuineVideoNote(TGVideoMediaAttachment *video)
+{
+    if (video == nil || !video.roundMessage)
+        return false;
+
+    CGSize dimensions = video.dimensions;
+    if (dimensions.width < 1.0f || dimensions.height < 1.0f)
+        return true;
+
+    CGFloat maxSide = MAX(dimensions.width, dimensions.height);
+    CGFloat difference = fabs(dimensions.width - dimensions.height);
+    bool square = maxSide > FLT_EPSILON && difference / maxSide < 0.08f;
+
+    return square && video.duration > 0;
+}
+/*
+ * True when a document should be laid out as an inline animation (a gif) rather
+ * than as a file row.
+ *
+ * Deliberately liberal, and matched to the same rule used while parsing in
+ * TGMessage+Telegraph.m: Telegram converts gifs to mp4 and frequently delivers
+ * them as "file.mp4" with no TGDocumentAttributeAnimated, so requiring the
+ * attribute or the name "animation.mp4" left real gifs rendered as attachments.
+ */
+static bool TGIOS6DocumentIsGifLike(TGDocumentMediaAttachment *document, bool hasAnimatedAttribute)
+{
+    if (document == nil)
+        return false;
+
+    if (hasAnimatedAttribute)
+        return true;
+
+    NSString *fileName = [[document safeFileName] lowercaseString];
+    if ([document.mimeType isEqualToString:@"image/gif"] || [fileName.pathExtension isEqualToString:@"gif"])
+        return true;
+
+    if (![document.mimeType isEqualToString:@"video/mp4"])
+        return false;
+
+    if ([fileName isEqualToString:@"animation.mp4"])
+        return true;
+
+    // Mirrors TGIOS6ShouldTreatVideoDocumentAsGifLike in TGMessage+Telegraph.m:
+    // silent and short means gif. Size is not a usable signal, a plain gif can
+    // easily exceed a few megabytes.
+    bool hasAudio = false;
+    int32_t duration = -1;
+    for (id attribute in document.attributes)
+    {
+        if ([attribute isKindOfClass:[TGDocumentAttributeAudio class]])
+            hasAudio = true;
+        else if ([attribute isKindOfClass:[TGDocumentAttributeVideo class]])
+            duration = ((TGDocumentAttributeVideo *)attribute).duration;
+    }
+
+    return !hasAudio && duration <= 30;
+}
 @implementation TGMessageModernConversationItem
 
 - (instancetype)initWithMessage:(TGMessage *)message context:(TGModernViewContext *)context
@@ -138,6 +207,10 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
     //else if (_positionFlags & TGMessageGroupPositionTop && _positionFlags & TGMessageGroupPositionLeft)
     //    [cell.superview sendSubviewToBack:cell];
     
+    // "Keep deleted messages": a message the other party removed stays in the
+    // chat, dimmed, so it is distinguishable from one that still exists.
+    cell.contentAlpha = [TGDeletedMessageKeeper isMessageDeleted:_message.mid peerId:_message.cid] ? [TGDeletedMessageKeeper deletedMessageAlpha] : 1.0f;
+    
     [_viewModel bindViewToContainer:[cell contentViewForBinding] viewStorage:viewStorage];
 }
 
@@ -158,6 +231,9 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
         
         if (cell != nil)
             cell->_needsRelativeBoundsUpdateNotifications = _viewModel.needsRelativeBoundsUpdates;
+        
+        // Recycled cells carry the previous item's opacity, so it is reapplied.
+        cell.contentAlpha = [TGDeletedMessageKeeper isMessageDeleted:_message.mid peerId:_message.cid] ? [TGDeletedMessageKeeper deletedMessageAlpha] : 1.0f;
         
         cell.clipsToBounds = !(_positionFlags & TGMessageGroupPositionBottom && _positionFlags & TGMessageGroupPositionRight);
         //if (!cell.clipsToBounds)
@@ -437,13 +513,13 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
                 if ([media isKindOfClass:[TGImageMediaAttachment class]] && ![_viewModel isMemberOfClass:[TGPhotoMessageViewModel class]]) {
                     replaceModel = true;
                     break;
-                } else if ([media isKindOfClass:[TGVideoMediaAttachment class]] && !((TGVideoMediaAttachment *)media).roundMessage && ![_viewModel isMemberOfClass:[TGVideoMessageViewModel class]]) {
+                } else if ([media isKindOfClass:[TGVideoMediaAttachment class]] && !TGIOS6VideoAttachmentIsGenuineVideoNote((TGVideoMediaAttachment *)media) && ![_viewModel isMemberOfClass:[TGVideoMessageViewModel class]]) {
                     replaceModel = true;
                     break;
                 } else if ([media isKindOfClass:[TGDocumentMediaAttachment class]]) {
                     TGDocumentMediaAttachment *documentMedia = (TGDocumentMediaAttachment *)media;
                     NSString *safeFileName = [[documentMedia safeFileName] lowercaseString];
-                    bool isAnimatedDocument = documentMedia.isAnimated || [documentMedia.mimeType isEqualToString:@"image/gif"] || [safeFileName.pathExtension isEqualToString:@"gif"] || ([documentMedia.mimeType isEqualToString:@"video/mp4"] && [safeFileName isEqualToString:@"animation.mp4"]);
+                    bool isAnimatedDocument = TGIOS6DocumentIsGifLike(documentMedia, documentMedia.isAnimated);
                     if ([_viewModel isKindOfClass:[TGAnimatedImageMessageViewModel class]] && !isAnimatedDocument) {
                         replaceModel = true;
                         break;
@@ -851,7 +927,7 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
                         [model layoutForContainerSize:containerSize];
                         return model;
                     } else {
-                        if (!((TGVideoMediaAttachment *)attachment).roundMessage)
+                        if (!TGIOS6VideoAttachmentIsGenuineVideoNote((TGVideoMediaAttachment *)attachment))
                         {
                             TGVideoMessageViewModel *model = [[TGVideoMessageViewModel alloc] initWithMessage:message imageInfo:((TGVideoMediaAttachment *)attachment).thumbnailInfo video:(TGVideoMediaAttachment *)attachment authorPeer:useAuthor ? [self currentAuthorPeer] : nil context:_context forwardPeer:forwardPeer forwardAuthor:forwardAuthor forwardMessageId:forwardMessageId replyHeader:replyMessage replyAuthor:replyPeer viaUser:viaUser webPage:webPage];
                             if (useAuthor) {
@@ -992,6 +1068,13 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
                             }
                         }
                         
+                        // Animated stickers (.tgs) are documents with the sticker
+                        // mime type but frequently without a sticker attribute, so
+                        // without this they were laid out by the animated-image
+                        // model, which adds a photo plate and the iOS 6 gloss.
+                        if (!isSticker && TGAnimatedStickerIsAnimatedStickerMimeType(documentAttachment.mimeType, documentAttachment.fileName))
+                            isSticker = true;
+                        
                         if (isSticker)
                         {
                             if (imageSize.width <= FLT_EPSILON || imageSize.height <= FLT_EPSILON)
@@ -1025,7 +1108,7 @@ static UIColor *coloredNameForUid(int uid, __unused int currentUserId)
                         }
                         
                         NSString *safeFileName = [[documentAttachment safeFileName] lowercaseString];
-                        bool isAnimatedDocument = isAnimated || [documentAttachment.mimeType isEqualToString:@"image/gif"] || [safeFileName.pathExtension isEqualToString:@"gif"] || ([documentAttachment.mimeType isEqualToString:@"video/mp4"] && [safeFileName isEqualToString:@"animation.mp4"]);
+                        bool isAnimatedDocument = TGIOS6DocumentIsGifLike(documentAttachment, isAnimated);
                         if (isAnimatedDocument && ((imageSize.width > FLT_EPSILON && imageSize.height > FLT_EPSILON) || (documentAttachment.thumbnailInfo != nil && ![documentAttachment.thumbnailInfo empty])))
                         {
                             TGAnimatedImageMessageViewModel *model = [[TGAnimatedImageMessageViewModel alloc] initWithMessage:_message imageInfo:documentAttachment.thumbnailInfo document:documentAttachment authorPeer:useAuthor ? [self currentAuthorPeer] : nil context:_context forwardPeer:forwardPeer forwardAuthor:forwardAuthor forwardMessageId:forwardMessageId replyHeader:replyMessage replyAuthor:replyPeer viaUser:viaUser caption:_message.caption textCheckingResults:documentAttachment.textCheckingResults];

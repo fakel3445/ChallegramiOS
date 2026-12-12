@@ -57,6 +57,7 @@
 - (instancetype)initWithMessage:(TGMessage *)message imageInfo:(TGImageInfo *)imageInfo video:(TGVideoMediaAttachment *)video authorPeer:(id)authorPeer context:(TGModernViewContext *)context forwardPeer:(id)forwardPeer forwardAuthor:(id)forwardAuthor forwardMessageId:(int32_t)forwardMessageId replyHeader:(TGMessage *)replyHeader replyAuthor:(id)replyAuthor viaUser:(TGUser *)viaUser webPage:(TGWebPageMediaAttachment *)webPage
 {
     TGImageInfo *previewImageInfo = imageInfo;
+    bool isRoundVideo = video.roundMessage || (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17);
     
     NSString *legacyVideoFilePath = [TGVideoMessageViewModel filePathForVideoId:video.videoId != 0 ? video.videoId : video.localVideoId local:video.videoId == 0];
     NSString *legacyThumbnailCacheUri = [imageInfo closestImageUrlWithSize:CGSizeZero resultingSize:NULL];
@@ -80,7 +81,7 @@
         
         CGSize thumbnailSize = CGSizeZero;
         CGSize renderSize = CGSizeZero;
-        [TGImageMessageViewModel calculateImageSizesForImageSize:video.dimensions thumbnailSize:&thumbnailSize renderSize:&renderSize squareAspect:message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17];
+        [TGImageMessageViewModel calculateImageSizesForImageSize:video.dimensions thumbnailSize:&thumbnailSize renderSize:&renderSize squareAspect:isRoundVideo];
         
         [previewUri appendFormat:@"&width=%d&height=%d&renderWidth=%d&renderHeight=%d", (int)thumbnailSize.width, (int)thumbnailSize.height, (int)renderSize.width, (int)renderSize.height];
      
@@ -91,7 +92,7 @@
         if (legacyThumbnailCacheUri != nil)
             [previewUri appendFormat:@"&legacy-thumbnail-cache-url=%@", legacyThumbnailCacheUri];
         
-        if (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17)
+        if (isRoundVideo)
             [previewUri appendString:@"&secret=1"];
         
         [previewImageInfo addImageWithSize:renderSize url:previewUri];
@@ -103,7 +104,7 @@
         _video = video;
         [_video.videoInfo urlWithQuality:0 actualQuality:NULL actualSize:&_videoSize];
         
-        if (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17)
+        if (isRoundVideo)
         {
             self.isSecret = true;
             
@@ -159,6 +160,7 @@
         
         CGSize thumbnailSize = CGSizeZero;
         CGSize renderSize = CGSizeZero;
+        bool isRoundVideo = video.roundMessage || (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17);
         
         if (self.groupedLayout != nil)
         {
@@ -168,17 +170,17 @@
         }
         else
         {
-            [TGImageMessageViewModel calculateImageSizesForImageSize:video.dimensions thumbnailSize:&thumbnailSize renderSize:&renderSize squareAspect:message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17];
+            [TGImageMessageViewModel calculateImageSizesForImageSize:video.dimensions thumbnailSize:&thumbnailSize renderSize:&renderSize squareAspect:isRoundVideo];
         }
         
-        [previewUri appendFormat:@"&width=%d&height=%d&renderWidth=%d&renderHeight=%d", (int)thumbnailSize.width, (int)thumbnailSize.height, (int)renderSize.width, (int)renderSize.height];
+[previewUri appendFormat:@"&width=%d&height=%d&renderWidth=%d&renderHeight=%d", (int)thumbnailSize.width, (int)thumbnailSize.height, (int)renderSize.width, (int)renderSize.height];
             
-        [previewUri appendFormat:@"&legacy-video-file-path=%@", legacyVideoFilePath];
-        if (legacyThumbnailCacheUri != nil)
-            [previewUri appendFormat:@"&legacy-thumbnail-cache-url=%@", legacyThumbnailCacheUri];
-        
-        if (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17)
-            [previewUri appendString:@"&secret=1"];
+            [previewUri appendFormat:@"&legacy-video-file-path=%@", legacyVideoFilePath];
+            if (legacyThumbnailCacheUri != nil)
+                [previewUri appendFormat:@"&legacy-thumbnail-cache-url=%@", legacyThumbnailCacheUri];
+            
+            if (video.roundMessage || (message.messageLifetime > 0 && message.messageLifetime <= 60 && message.layer >= 17))
+                [previewUri appendString:@"&secret=1"];
         
         [previewImageInfo addImageWithSize:renderSize url:previewUri];
         

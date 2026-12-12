@@ -31,7 +31,11 @@ typedef enum {
     TGConversationFlagSignaturesEnabled = (1 << 11),
     TGConversationFlagPinnedMessageHidden = (1 << 12),
     TGConversationFlagIsMin = (1 << 13),
-    TGConversationFlagCanNotSetUsername = (1 << 14)
+    TGConversationFlagCanNotSetUsername = (1 << 14),
+    TGConversationFlagIsForum = (1 << 15),
+    // Distinguishes a real non-forum channel from an old cached conversation
+    // that predates forum support in this client.
+    TGConversationFlagForumKnown = (1 << 16)
 } TGConversationFlags;
 
 typedef struct {

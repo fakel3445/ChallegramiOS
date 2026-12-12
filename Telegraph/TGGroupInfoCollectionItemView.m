@@ -121,11 +121,11 @@
     
     if (avatarUri.length == 0)
         [_avatarView loadGroupPlaceholderWithSize:CGSizeMake(64.0f, 64.0f) conversationId:_groupId title:_isBroadcast ? @"" : _titleLabel.text placeholder:placeholder];
-    else if (!TGStringCompare([_avatarView currentUrl], avatarUri))
-    {
-        _avatarView.fadeTransitionDuration = animated ? 0.3 : 0.1;
-        [_avatarView loadImage:avatarUri filter:@"circle:64x64" placeholder:currentPlaceholder forceFade:animated];
-    }
+if (!TGStringCompare([_avatarView currentUrl], avatarUri))
+        {
+            _avatarView.fadeTransitionDuration = animated ? 0.3 : 0.1;
+            [_avatarView loadImage:avatarUri filter:(@"circle:64x64") placeholder:currentPlaceholder forceFade:animated];
+        }
 }
 
 - (void)setAvatarImage:(UIImage *)avatarImage animated:(bool)__unused animated

@@ -17,6 +17,7 @@
 #import "TGLetteredAvatarView.h"
 #import "TGLocationWavesView.h"
 #import "TGLocationLiveElapsedView.h"
+#import "TGIOS6Theme.h"
 
 NSString *const TGLocationLiveCellKind = @"TGLocationLiveCell";
 const CGFloat TGLocationLiveCellHeight = 68;
@@ -186,7 +187,7 @@ const CGFloat TGLocationLiveCellHeight = 68;
     {
         _avatarView.fadeTransitionDuration = 0.3;
         if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-            [_avatarView loadImage:avatarUrl filter:@"circle:48x48" placeholder:placeholder];
+            [_avatarView loadImage:avatarUrl filter:(@"circle:48x48") placeholder:placeholder];
     }
     else
     {

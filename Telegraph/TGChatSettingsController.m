@@ -10,6 +10,7 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+
 #import "TGHeaderCollectionItem.h"
 #import "TGVariantCollectionItem.h"
 #import "TGSwitchCollectionItem.h"
@@ -92,6 +93,7 @@
         _autoPlayAnimationsItem = [[TGSwitchCollectionItem alloc] initWithTitle:TGLocalized(@"ChatSettings.AutoPlayAnimations") isOn:TGAppDelegateInstance.autoPlayAnimations];
         _autoPlayAnimationsItem.interfaceHandle = _actionHandle;
         
+
         TGDisclosureActionCollectionItem *cacheItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Cache.Title") action:@selector(cachePressed)];
         
         TGDisclosureActionCollectionItem *networkItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"NetworkUsageSettings.Title") action:@selector(networkPressed)];
@@ -222,6 +224,7 @@
             TGAppDelegateInstance.autoPlayAnimations = switchItem.isOn;
             [TGAppDelegateInstance saveSettings];
         }
+
         else if (switchItem == _autoDownloadEnabledItem)
         {
             TGAppDelegateInstance.autoDownloadPreferences = [TGAppDelegateInstance.autoDownloadPreferences updateDisabled:!_autoDownloadEnabledItem.isOn];

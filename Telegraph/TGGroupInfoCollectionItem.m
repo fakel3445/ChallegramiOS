@@ -8,6 +8,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGRemoteImageView.h"
 
+#import "TGPresentation.h"
+
 @interface TGGroupInfoCollectionItem () <TGGroupInfoCollectionItemViewDelegate>
 {
     TGConversation *_conversation;
@@ -126,7 +128,7 @@
 {
     if ([self boundView] != nil && _updatingAvatar != nil && uri != nil)
     {
-        [[TGRemoteImageView sharedCache] cacheImage:_updatingAvatar withData:nil url:[[NSString alloc] initWithFormat:@"{filter:circle:64x64}%@", uri] availability:TGCacheMemory];
+        [[TGRemoteImageView sharedCache] cacheImage:_updatingAvatar withData:nil url:[[NSString alloc] initWithFormat:@"{filter:%@:64x64}%@", (@"circle:$1"), uri] availability:TGCacheMemory];
     }
 }
 

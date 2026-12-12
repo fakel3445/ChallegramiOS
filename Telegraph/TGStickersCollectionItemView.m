@@ -249,6 +249,19 @@ const CGFloat TGStickersCollectionErrorLabelMargin = 23.0f;
     [_activityIndicator stopAnimating];
     _activityIndicator.hidden = true;
     
+    /*
+     * A pack can legitimately end up with no stickers here: this build shows
+     * static stickers only, so a set made entirely of animated ones (.tgs/.webm)
+     * is filtered down to nothing in TGStickersSignals. Rendering that as an
+     * empty grid looks like a failed load, so the "not found" state is shown
+     * instead of a blank panel.
+     */
+    if (stickerPack.documents.count == 0)
+    {
+        [self setFailed];
+        return;
+    }
+    
     for (TGTextLabelLink *link in _titleLinks) {
         [link.button removeFromSuperview];
     }

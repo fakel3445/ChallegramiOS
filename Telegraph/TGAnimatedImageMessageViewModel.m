@@ -1,5 +1,7 @@
 #import "TGAnimatedImageMessageViewModel.h"
 
+#import "TGAnimatedStickerView.h"
+
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/ASQueue.h"
@@ -36,6 +38,15 @@
 @end
 
 @implementation TGAnimatedImageMessageViewModel
+
+/*
+ * Animated stickers can still reach this model through webpages and inline
+ * results. They are transparent artwork, so they must not get the photo gloss.
+ */
+- (bool)_ios6IsStickerLikeContent
+{
+    return _document != nil && TGAnimatedStickerIsAnimatedStickerMimeType(_document.mimeType, _document.fileName);
+}
 
 + (ASQueue *)procesingQueue
 {

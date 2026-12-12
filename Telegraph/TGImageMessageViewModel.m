@@ -215,8 +215,19 @@ static NSString *TGIOS6ImageChosenReactionFromMessage(TGMessage *message)
 
 @implementation TGImageMessageViewModel
 
+/* Overridden by sticker-like models; false for regular photos and videos. */
+- (bool)_ios6IsStickerLikeContent
+{
+    return false;
+}
+
 - (bool)_ios6ClassicSingleImageGloss
 {
+    // Stickers are transparent artwork drawn straight on the chat background, so
+    // the photo gloss would float over nothing and look like a stray rectangle.
+    if ([self _ios6IsStickerLikeContent])
+        return false;
+
     return [TGPresentation classicIOS6Style]
     && _positionFlags == TGMessageGroupPositionNone
     && _caption.length == 0
@@ -351,7 +362,7 @@ static UIImage *TGIOS6MediaReactionButtonImage(NSString *emoji, NSInteger count,
     if (countText.length == 0)
     {
         CGRect emojiRect = CGRectMake(7.0f, roundf((size.height - textSize.height) / 2.0f) + 1.0f, size.width - 14.0f, textSize.height);
-        [emoji drawInRect:emojiRect withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentCenter];
+        [emoji drawInRect:emojiRect withFont:font lineBreakMode:NSLineBreakByClipping alignment:NSTextAlignmentCenter];
     }
     else
     {
@@ -359,8 +370,8 @@ static UIImage *TGIOS6MediaReactionButtonImage(NSString *emoji, NSInteger count,
         CGSize countSize = [countText sizeWithFont:font];
         CGFloat contentWidth = ceilf(emojiSize.width) + 3.0f + ceilf(countSize.width);
         CGFloat contentX = roundf((size.width - contentWidth) / 2.0f);
-        [emoji drawInRect:CGRectMake(contentX, roundf((size.height - emojiSize.height) / 2.0f) + 1.0f, ceilf(emojiSize.width), emojiSize.height) withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentLeft];
-        [countText drawInRect:CGRectMake(contentX + ceilf(emojiSize.width) + 3.0f, roundf((size.height - countSize.height) / 2.0f), ceilf(countSize.width), countSize.height) withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentLeft];
+        [emoji drawInRect:CGRectMake(contentX, roundf((size.height - emojiSize.height) / 2.0f) + 1.0f, ceilf(emojiSize.width), emojiSize.height) withFont:font lineBreakMode:NSLineBreakByClipping alignment:NSTextAlignmentLeft];
+        [countText drawInRect:CGRectMake(contentX + ceilf(emojiSize.width) + 3.0f, roundf((size.height - countSize.height) / 2.0f), ceilf(countSize.width), countSize.height) withFont:font lineBreakMode:NSLineBreakByClipping alignment:NSTextAlignmentLeft];
     }
     image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
@@ -2504,19 +2515,18 @@ static CTFontRef textFontForSize(CGFloat size)
             textSize.height += _webPageFooterModel.frame.size.height + 4.0f;
     }
     
-    // ========== КРАСНЫЙ ФОН ДЛЯ БАБЛОВ В iOS 6 ТЕМЕ ==========
-    if (classicIOS6Style) {
-        // Создаём или обновляем фон с красным цветом
-        if (_backgroundModel != nil) {
-            // Меняем цвет фона у существующей модели
-            // В TGTextMessageBackgroundViewModel есть свойство backgroundColor
-            // Но проще пересоздать модель с красным цветом
-            [self removeSubmodel:_backgroundModel viewStorage:nil];
-            _backgroundModel = [[TGTextMessageBackgroundViewModel alloc] initWithType:(_incomingAppearance) ? TGTextMessageBackgroundIncoming : TGTextMessageBackgroundOutgoing context:_context];
-            [self insertSubmodel:_backgroundModel belowSubmodel:_imageModel];
-        }
-    }
-    // ========================================================
+    /*
+     * The bubble behind a media message with a caption is created once in
+     * -setupContentModel: and has to survive layout.
+     *
+     * A leftover experiment used to replace _backgroundModel here on every
+     * layout pass with an identically configured instance. Layout runs while the
+     * message is already on screen and a freshly created model has no bound view
+     * (views are attached in -bindViewToContainer:), so the bubble disappeared as
+     * soon as the model was laid out again - which is exactly what happened when
+     * media was sent together with a caption. The colour it was meant to change
+     * comes from the palette anyway, so there is nothing to substitute here.
+     */
     
     CGRect backgroundFrame = CGRectMake(captionMediaFrame.origin.x - (_incomingAppearance ? 7.0f : 2.0f), topSpacing - 2.0f + (isPost ? 2.0f : 0.0f), contentSize.width + 9.0f + classicMediaBubbleExtraWidth, contentSize.height + 2.0f + topSpacing + headerSize.height + textSize.height + classicCaptionBottomInset);
     _backgroundModel.frame = backgroundFrame;

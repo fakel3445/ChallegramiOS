@@ -2,6 +2,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 #import "TGCollectionMenuView.h"
@@ -139,7 +141,14 @@
 {
     _presentation = presentation;
     
-
+    // The iOS 6 backdrop is part of the classic chrome, not of the palette, but
+    // switching the palette recreates the presentation, so it has to be
+    // reapplied here too. It also decides which variant gets the tiled texture.
+    if (TGIOS6ThemeEnabled() && [self isViewLoaded])
+    {
+        self.view.backgroundColor = TGIOS6ThemeGroupedArtworkEnabled() ? TGIOS6ThemeGroupedBackgroundPatternColor() : presentation.pallete.collectionMenuBackgroundColor;
+        _headerBackgroundView.backgroundColor = self.view.backgroundColor;
+    }
     
     for (TGCollectionMenuSection *section in _menuSections.sections)
     {
@@ -231,6 +240,19 @@
         self.view.frame = self.navigationController.view.bounds;
     }
     
+    /*
+     * iOS 6 chrome, light variant only: grouped tables sit on the tiled #c9d1db
+     * backdrop of the legacy SettingsBackground artwork rather than on the modern
+     * flat #efeff4 fill. The dark variants keep their palette background - the
+     * tiled asset is a light texture and reads as a grey slab over a dark theme.
+     *
+     * Applied here because the individual controllers never set a background of
+     * their own; they inherit the one UIKit gives the view.
+     */
+    if (TGIOS6ThemeGroupedArtworkEnabled())
+        self.view.backgroundColor = TGIOS6ThemeGroupedBackgroundPatternColor();
+    else if (TGIOS6ThemeEnabled())
+        self.view.backgroundColor = self.presentation.pallete.collectionMenuBackgroundColor;
     
     _headerBackgroundView = [[UIView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, self.view.frame.size.width, self.controllerInset.top)];
     _headerBackgroundView.backgroundColor = self.view.backgroundColor;

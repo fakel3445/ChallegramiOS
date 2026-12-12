@@ -39,6 +39,7 @@
 #import "../submodules/MtProtoKit/MTProtoKit/MTProtoKit.h"
 
 #import "TGPresentation.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 static void removeViewAnimation(UIView *view, NSString *animationPrefix)
 {
@@ -54,9 +55,9 @@ static UIImage *TGClassicIOS6DarkInputFieldImage(void)
     CGSize size = CGSizeMake(33.0f, 33.0f);
     UIGraphicsBeginImageContextWithOptions(size, false, 0.0f);
     UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset((CGRect){CGPointZero, size}, 0.5f, 0.5f) cornerRadius:16.0f];
-    [UIColorRGB(0x111111) setFill];
+    [TGIOS6ThemeToolbarFieldColor() setFill];
     [path fill];
-    [UIColorRGB(0x303030) setStroke];
+    [TGIOS6ThemeToolbarFieldBorderColor() setStroke];
     path.lineWidth = 1.0f;
     [path stroke];
     UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
@@ -443,8 +444,10 @@ static CGRect viewFrame(UIView *view)
     [super setPresentation:presentation];
 
     bool classicIOS6 = [TGPresentation classicIOS6Style];
-    UIColor *toolbarColor = UIColorRGB(0x111111);
-    UIColor *toolbarIconColor = UIColorRGB(0xf0f0f0);
+    // The message bar follows the active iOS 6 variant, so it stays in step with
+    // the navigation bar instead of always being the same black strip.
+    UIColor *toolbarColor = TGIOS6ThemeToolbarColor();
+    UIColor *toolbarIconColor = TGIOS6ThemeToolbarIconColor();
     
     _micButton.pallete = presentation.micButtonPallete;
     
@@ -459,13 +462,13 @@ static CGRect viewFrame(UIView *view)
             _classicIOS6BackgroundGradient = [CAGradientLayer layer];
             [_backgroundView.layer insertSublayer:_classicIOS6BackgroundGradient atIndex:0];
         }
-        _classicIOS6BackgroundGradient.colors = @[(id)UIColorRGB(0x1d1d1d).CGColor, (id)UIColorRGB(0x080808).CGColor];
+        _classicIOS6BackgroundGradient.colors = @[(id)TGIOS6ThemeToolbarTopColor().CGColor, (id)TGIOS6ThemeToolbarBottomColor().CGColor];
         _classicIOS6BackgroundGradient.locations = @[@0.0f, @1.0f];
         _classicIOS6BackgroundGradient.hidden = false;
         _backgroundView.backgroundColor = toolbarColor;
-        _stripeView.backgroundColor = [UIColor blackColor];
+        _stripeView.backgroundColor = TGIOS6ThemeBarSeparatorColor();
         [_attachButton setImage:[TGPresentationAssets inputPanelAttachIcon:toolbarIconColor accentColor:nil] forState:UIControlStateNormal];
-        [_sendButton setImage:[TGPresentationAssets inputPanelSendIcon:UIColorRGB(0x2a2a2a) color:toolbarIconColor] forState:UIControlStateNormal];
+        [_sendButton setImage:[TGPresentationAssets inputPanelSendIcon:TGIOS6ThemeToolbarFieldColor() color:toolbarIconColor] forState:UIControlStateNormal];
         [_stickerModeButton setImage:[TGPresentationAssets inputPanelStickersIcon:toolbarIconColor] forState:UIControlStateNormal];
         [_commandModeButton setImage:[TGPresentationAssets inputPanelBotKeyboardIcon:toolbarIconColor] forState:UIControlStateNormal];
         [_slashModeButton setImage:[TGPresentationAssets inputPanelCommandsIcon:toolbarIconColor] forState:UIControlStateNormal];
@@ -1231,7 +1234,7 @@ static CGRect viewFrame(UIView *view)
         if (!_hasEditingButton)
         {
             _hasEditingButton = true;
-            [_sendButton setImage:[TGPresentation classicIOS6Style] ? [TGPresentationAssets inputPanelConfirmIcon:UIColorRGB(0x2a2a2a) color:UIColorRGB(0xf0f0f0)] : self.presentation.images.chatInputConfirmIcon forState:UIControlStateNormal];
+            [_sendButton setImage:[TGPresentation classicIOS6Style] ? [TGPresentationAssets inputPanelConfirmIcon:TGIOS6ThemeToolbarFieldColor() color:TGIOS6ThemeToolbarIconColor()] : self.presentation.images.chatInputConfirmIcon forState:UIControlStateNormal];
         }
         
         if (_messageEditingContext.isCaption) {
@@ -1244,7 +1247,7 @@ static CGRect viewFrame(UIView *view)
         if (_hasEditingButton)
         {
             _hasEditingButton = false;
-            [_sendButton setImage:[TGPresentation classicIOS6Style] ? [TGPresentationAssets inputPanelSendIcon:UIColorRGB(0x2a2a2a) color:UIColorRGB(0xf0f0f0)] : self.presentation.images.chatInputSendIcon forState:UIControlStateNormal];
+            [_sendButton setImage:[TGPresentation classicIOS6Style] ? [TGPresentationAssets inputPanelSendIcon:TGIOS6ThemeToolbarFieldColor() color:TGIOS6ThemeToolbarIconColor()] : self.presentation.images.chatInputSendIcon forState:UIControlStateNormal];
         }
         
         _sendButton.enabled = true;
@@ -1469,7 +1472,7 @@ static CGRect viewFrame(UIView *view)
     bool videoMessage = self.isVideoMessage;
     if ([TGPresentation classicIOS6Style])
     {
-        UIColor *iconColor = UIColorRGB(0xf0f0f0);
+        UIColor *iconColor = TGIOS6ThemeToolbarIconColor();
         _micButton.icon = videoMessage ? [TGPresentationAssets inputPanelVideoMessageIcon:iconColor] : [TGPresentationAssets inputPanelMicrophoneIcon:iconColor];
         _micButtonIconView.image = videoMessage ? [TGPresentationAssets inputPanelVideoMessageIcon:iconColor] : [TGPresentationAssets inputPanelMicrophoneIcon:iconColor];
         return;
@@ -3565,7 +3568,7 @@ static CGRect viewFrame(UIView *view)
     if (_isBroadcasting != isBroadcasting) {
         _isBroadcasting = isBroadcasting;
         
-        UIColor *modeIconColor = [TGPresentation classicIOS6Style] ? UIColorRGB(0xf0f0f0) : UIColorRGB(0xa0a7b0);
+        UIColor *modeIconColor = [TGPresentation classicIOS6Style] ? TGIOS6ThemeToolbarIconColor() : UIColorRGB(0xa0a7b0);
         UIImage *broadcastImage = [TGPresentation classicIOS6Style] ? [TGPresentationAssets inputPanelBroadcastIcon:modeIconColor active:_isBroadcasting] : TGTintedImage(_isBroadcasting ? TGImageNamed(@"ConversationInputFieldBroadcastIconActive.png") : TGImageNamed(@"ConversationInputFieldBroadcastIconInactive.png"), modeIconColor);
         [_broadcastButton setImage:broadcastImage forState:UIControlStateNormal];
         
@@ -3812,7 +3815,7 @@ static CGRect viewFrame(UIView *view)
         _sendButtonWidth = 45.0f;
         
         if ([TGPresentation classicIOS6Style])
-            [_attachButton setImage:[TGPresentationAssets inputPanelAttachIcon:UIColorRGB(0xf0f0f0) accentColor:_messageEditingContext.hasMedia ? UIColorRGB(0xf0f0f0) : nil] forState:UIControlStateNormal];
+            [_attachButton setImage:[TGPresentationAssets inputPanelAttachIcon:TGIOS6ThemeToolbarIconColor() accentColor:_messageEditingContext.hasMedia ? TGIOS6ThemeToolbarIconColor() : nil] forState:UIControlStateNormal];
         else if (_messageEditingContext.hasMedia)
             [_attachButton setImage:self.presentation.images.chatInputAttachEditIcon forState:UIControlStateNormal];
         else

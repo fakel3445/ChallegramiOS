@@ -923,7 +923,7 @@ static const NSUInteger loadMoreMemberCount = 100;
     if (imageData == nil)
         return;
     
-    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:64x64"];
+    TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:64x64")];
     UIImage *avatarImage = filter(image);
     
     [_groupInfoItem setUpdatingAvatar:avatarImage hasUpdatingAvatar:true];

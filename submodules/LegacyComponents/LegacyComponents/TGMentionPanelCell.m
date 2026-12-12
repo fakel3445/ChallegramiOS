@@ -8,6 +8,7 @@
 
 #import "TGLetteredAvatarView.h"
 #import "TGModernConversationAssociatedInputPanel.h"
+#import "TGIOS6Theme.h"
 
 NSString *const TGMentionPanelCellKind = @"TGMentionPanelCell";
 
@@ -133,7 +134,7 @@ NSString *const TGMentionPanelCellKind = @"TGMentionPanelCell";
     {
         _avatarView.fadeTransitionDuration = 0.3;
         if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-            [_avatarView loadImage:avatarUrl filter:@"circle:32x32" placeholder:placeholder];
+            [_avatarView loadImage:avatarUrl filter:(@"circle:32x32") placeholder:placeholder];
     }
     else
     {

@@ -72,9 +72,12 @@ const int32_t TGCallLegacyMaxLayer = 92;
     phoneCallProtocol.min_layer = TGCallMinLayer;
     phoneCallProtocol.max_layer = TGCallMaxLayer;
     Class callContextClass = NSClassFromString(@"OngoingCallThreadLocalContextWebrtc");
-    phoneCallProtocol.library_versions = callContextClass != Nil
-        ? [(id)callContextClass versionsWithIncludeReference:false]
-        : [NSArray array];
+    if (callContextClass != Nil && [callContextClass respondsToSelector:@selector(versionsWithIncludeReference:)])
+        phoneCallProtocol.library_versions = [(id)callContextClass versionsWithIncludeReference:false];
+    else
+        phoneCallProtocol.library_versions = [NSArray array];
+    if (phoneCallProtocol.library_versions == nil)
+        phoneCallProtocol.library_versions = [NSArray array];
     TGLog(@"IOS6CALL protocol local flags=%d min=%d max=%d libs=%@", phoneCallProtocol.flags, phoneCallProtocol.min_layer, phoneCallProtocol.max_layer, phoneCallProtocol.library_versions);
     return phoneCallProtocol;
 }
@@ -258,6 +261,10 @@ const int32_t TGCallLegacyMaxLayer = 92;
         if ([result.phone_call isKindOfClass:[TLPhoneCall$phoneCall class]]) {
             TLPhoneCall$phoneCall *concreteCall = (TLPhoneCall$phoneCall *)result.phone_call;
             TGLog(@"IOS6CALL confirmed.full call=%lld access=%lld key=%lld rawConn=%@ rawAlt=%@ rawConnections=%@ rawConnectionsCount=%d protocol=%@", concreteCall.n_id, concreteCall.access_hash, concreteCall.key_fingerprint, concreteCall.connection, concreteCall.alternative_connections, concreteCall.connections, (int)concreteCall.connections.count, concreteCall.protocol);
+            NSArray *protocolLibraryVersions = concreteCall.protocol.library_versions ?: [NSArray array];
+            int32_t protocolMinLayer = concreteCall.protocol.min_layer;
+            int32_t protocolMaxLayer = concreteCall.protocol.max_layer;
+            TGLog(@"IOS6CALL confirmed.protocol call=%lld min=%d max=%d versions=%@", concreteCall.n_id, protocolMinLayer, protocolMaxLayer, protocolLibraryVersions);
             TGLog(@"IOS6CALL key.check call=%lld authKeyLen=%lu keyFingerprintLocal=%lld keyFingerprintServer=%lld match=%d outgoing=1",
                   concreteCall.n_id,
                   (unsigned long)key.length,
@@ -343,7 +350,7 @@ const int32_t TGCallLegacyMaxLayer = 92;
                   (int)allConnections.count);
             TGLog(@"IOS6CALL webrtc.context.ready call=%lld storedWebRtc=%d customParametersLen=%d", concreteCall.n_id, (int)webrtcConnections.count, (int)customParameters.length);
 
-            return [SSignal single:[[TGCallOngoingContext alloc] initWithCallId:callId accessHash:accessHash date:concreteCall.date adminId:concreteCall.admin_id participantId:concreteCall.participant_id key:key keyFingerprint:keyId defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters]];
+            return [SSignal single:[[TGCallOngoingContext alloc] initWithCallId:callId accessHash:accessHash date:concreteCall.date adminId:concreteCall.admin_id participantId:concreteCall.participant_id key:key keyFingerprint:keyId defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters minLayer:protocolMinLayer maxLayer:protocolMaxLayer libraryVersions:protocolLibraryVersions]];
         }
         else if ([result.phone_call isKindOfClass:[TLPhoneCall$phoneCallDiscardedMeta class]]) {
             TLPhoneCall$phoneCallDiscardedMeta *concreteCall = (TLPhoneCall$phoneCallDiscardedMeta *)result.phone_call;

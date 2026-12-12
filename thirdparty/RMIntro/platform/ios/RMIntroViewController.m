@@ -7,6 +7,10 @@
 
 #import "RMIntroViewController.h"
 #import "RMIntroPageView.h"
+// Relative path like the submodule imports above: this file lives outside
+// Telegraph/, so the header is addressed explicitly rather than through the
+// project header map.
+#import "../../../../Telegraph/TGIOS6QRLoginController.h"
 
 #include "animations.h"
 #include "objects.h"
@@ -73,8 +77,23 @@
     TGSuggestedLocalization *_alternativeLocalizationInfo;
     
     SVariable *_alternativeLocalization;
+
+    /* "Продолжить по QR" - second entry point, styled like the Start button. */
+    TGModernButton *_qrLoginButton;
 }
 @end
+
+/* Rounded fill used by both the Start and the QR button. */
+static UIImage *RMIntroButtonImage(uint32_t color)
+{
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(48.0f, 48.0f), false, 0.0f);
+    CGContextRef contextRef = UIGraphicsGetCurrentContext();
+    CGContextSetFillColorWithColor(contextRef, UIColorRGB(color).CGColor);
+    CGContextFillEllipseInRect(contextRef, CGRectMake(0.0f, 0.0f, 48.0f, 48.0f));
+    UIImage *image = [UIGraphicsGetImageFromCurrentImageContext() stretchableImageWithLeftCapWidth:24 topCapHeight:24];
+    UIGraphicsEndImageContext();
+    return image;
+}
 
 static NSString *replaceAppTitle(NSString *string, NSString *title) {
     return [string stringByReplacingOccurrencesOfString:@"Telegram" withString:title];
@@ -188,7 +207,7 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
         if (_switchToDebugButton == nil)
         {
             _switchToDebugButton = [[UIButton alloc] initWithFrame:CGRectMake(0.0f, self.view.frame.size.height - 45.0f, self.view.frame.size.width, 45.0f)];
-            _switchToDebugButton.backgroundColor = [UIColor grayColor];
+            _switchToDebugButton.backgroundColor = [UIColor lightGrayColor];
             [_switchToDebugButton setTitle:!TGAppDelegateInstance.useDifferentBackend ? @"Switch to production" : @"Switch to debug" forState:UIControlStateNormal];
             [_switchToDebugButton addTarget:self action:@selector(reallySwitchToDebugPressed) forControlEvents:UIControlEventTouchUpInside];
             [self.view removeGestureRecognizer:recognizer];
@@ -237,7 +256,9 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
         UIView *v3 = [[UIView alloc] initWithFrame:CGRectMake(-patchHalfWidth, -patchHalfWidth + _glkView.frame.size.height, _glkView.frame.size.width + patchHalfWidth * 2, patchHalfWidth * 2)];
         UIView *v4 = [[UIView alloc] initWithFrame:CGRectMake(-patchHalfWidth + _glkView.frame.size.width, -patchHalfWidth, patchHalfWidth * 2, _glkView.frame.size.height + patchHalfWidth * 2)];
         
-        v1.backgroundColor = v2.backgroundColor = v3.backgroundColor = v4.backgroundColor = [UIColor grayColor];
+        // Seam patches around the GL view; they must match the page background,
+        // otherwise they show up as a grey frame when the animation is hidden.
+        v1.backgroundColor = v2.backgroundColor = v3.backgroundColor = v4.backgroundColor = [UIColor whiteColor];
         
         [_glkView addSubview:v1];
         [_glkView addSubview:v2];
@@ -273,7 +294,9 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
 {
     [super viewDidLoad];
     
-    self.view.backgroundColor = [UIColor grayColor];
+    // The GL animation is hidden for this build, so this colour is the whole
+    // visible backdrop; grey made the tour look broken behind the dark text.
+    self.view.backgroundColor = [UIColor whiteColor];
     
     [self loadGL];
     
@@ -342,6 +365,28 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
     [_pageControl setCurrentPageIndicatorTintColor:[UIColor colorWithWhite:.2 alpha:1]];
     [_pageControl setNumberOfPages:6];
     [self.view addSubview:_pageControl];
+    
+    /*
+     * "Продолжить по QR": a copy of the Start button that opens the QR login
+     * screen. Placed under Start so the tour keeps its usual flow and the QR
+     * screen can be dismissed straight back here.
+     */
+    _qrLoginButton = [[TGModernButton alloc] init];
+    _qrLoginButton.modernHighlight = false;
+    [_qrLoginButton setTitle:@"Продолжить по QR" forState:UIControlStateNormal];
+    [_qrLoginButton.titleLabel setFont:TGMediumSystemFontOfSize(20.0f)];
+    [_qrLoginButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    [_qrLoginButton setBackgroundImage:RMIntroButtonImage(0x2ca5e0) forState:UIControlStateNormal];
+    [_qrLoginButton setBackgroundImage:RMIntroButtonImage(0x227eab) forState:UIControlStateHighlighted];
+    [_qrLoginButton setContentEdgeInsets:UIEdgeInsetsMake(0.0f, 20.0f, 0.0f, 20.0f)];
+    [_qrLoginButton addTarget:self action:@selector(qrLoginButtonPress) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:_qrLoginButton];
+}
+
+- (void)qrLoginButtonPress
+{
+    TGIOS6QRLoginController *qrController = [[TGIOS6QRLoginController alloc] init];
+    [self.navigationController pushViewController:qrController animated:true];
 }
 
 - (BOOL)shouldAutorotate
@@ -486,14 +531,25 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
         startButtonY += languageButtonSpread;
     }
     
-    _pageControl.frame = CGRectMake(0, pageControlY, self.view.bounds.size.width, 7);
     _glkView.frame = CGRectChangedOriginY(_glkView.frame, glViewY - statusBarHeight);
     
     [_startButton sizeToFit];
     _startButton.frame = CGRectMake(CGFloor((self.view.bounds.size.width - _startButton.frame.size.width) / 2.0f), self.view.bounds.size.height - startButtonY - statusBarHeight, _startButton.frame.size.width, 48.0f);
     [_startButton addTarget:self action:@selector(startButtonPress) forControlEvents:UIControlEventTouchUpInside];
     
+    // QR button above the Start button, clear of the page control and the
+    // language button, so it never overlaps or sits on top of anything.
+    CGFloat qrButtonHeight = 44.0f;
+    [_qrLoginButton sizeToFit];
+    _qrLoginButton.frame = CGRectMake(CGFloor((self.view.bounds.size.width - _qrLoginButton.frame.size.width) / 2.0f), CGRectGetMinY(_startButton.frame) - 10.0f - qrButtonHeight, _qrLoginButton.frame.size.width, qrButtonHeight);
+    
     _alternativeLanguageButton.frame = CGRectMake(CGFloor((self.view.bounds.size.width - _alternativeLanguageButton.frame.size.width) / 2.0f), CGRectGetMaxY(_startButton.frame) + languageButtonOffset, _alternativeLanguageButton.frame.size.width, _alternativeLanguageButton.frame.size.height);
+    
+    // Keep the page control above the QR button on small screens.
+    CGFloat dotsMinY = CGRectGetMinY(_qrLoginButton.frame) - 24.0f;
+    if (pageControlY > dotsMinY)
+        pageControlY = dotsMinY;
+    _pageControl.frame = CGRectMake(0, pageControlY, self.view.bounds.size.width, 7);
     
     _pageScrollView.frame=CGRectMake(0, 20, self.view.bounds.size.width, self.view.bounds.size.height - 20);
     _pageScrollView.contentSize=CGSizeMake(_headlines.count * self.view.bounds.size.width, 150);

@@ -2,6 +2,8 @@
 #import "TGSimpleImageView.h"
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGVariantCollectionItemView ()
@@ -30,14 +32,22 @@
         _titleLabel = [[UILabel alloc] init];
         _titleLabel.textColor = [UIColor blackColor];
         _titleLabel.backgroundColor = [UIColor clearColor];
-        _titleLabel.font = TGSystemFontOfSize(17);
+        // TGVariantMenuItemCell: bold 17pt caption, plain 16pt blue value.
+        _titleLabel.font = self.ios6Style ? TGBoldSystemFontOfSize(17) : TGSystemFontOfSize(17);
         [self addSubview:_titleLabel];
         
         _variantLabel = [[UILabel alloc] init];
         _variantLabel.textColor = UIColorRGB(0x929297);
         _variantLabel.backgroundColor = [UIColor clearColor];
-        _variantLabel.font = TGSystemFontOfSize(17);
+        _variantLabel.font = self.ios6Style ? TGSystemFontOfSize(16) : TGSystemFontOfSize(17);
         [self addSubview:_variantLabel];
+        
+        if (self.ios6Style)
+        {
+            // Legacy rows invert their whole content while pressed.
+            _titleLabel.highlightedTextColor = [UIColor whiteColor];
+            _variantLabel.highlightedTextColor = [UIColor whiteColor];
+        }
         
         _disclosureIndicator = [[TGSimpleImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 8.0f, 14.0f)];
         [self addSubview:_disclosureIndicator];
@@ -49,8 +59,29 @@
 {
     [super setPresentation:presentation];
     
-    _titleLabel.textColor = _customTitleColor ?: presentation.pallete.collectionMenuTextColor;
-    _variantLabel.textColor = _customVariantColor ?: presentation.pallete.collectionMenuVariantColor;
+    if (self.ios6Style)
+    {
+        _titleLabel.textColor = _customTitleColor ?: TGIOS6ThemeGroupedCellTextColor();
+        _variantLabel.textColor = _customVariantColor ?: TGIOS6ThemeGroupedCellVariantColor();
+        
+        // The legacy chevron is a bitmap, not a generated glyph, so its own size
+        // has to drive the layout.
+        UIImage *disclosureImage = TGIOS6ThemeGroupedDisclosureImage(false);
+        if (disclosureImage != nil)
+        {
+            _disclosureIndicator.image = disclosureImage;
+            _disclosureIndicator.highlightedImage = TGIOS6ThemeGroupedDisclosureImage(true);
+            _disclosureIndicator.frame = CGRectMake(0.0f, 0.0f, disclosureImage.size.width, disclosureImage.size.height);
+            [self setNeedsLayout];
+            return;
+        }
+    }
+    else
+    {
+        _titleLabel.textColor = _customTitleColor ?: presentation.pallete.collectionMenuTextColor;
+        _variantLabel.textColor = _customVariantColor ?: presentation.pallete.collectionMenuVariantColor;
+    }
+    
     _disclosureIndicator.image = presentation.images.collectionMenuDisclosureIcon;
 }
 
@@ -64,14 +95,16 @@
 - (void)setTitleColor:(UIColor *)titleColor
 {
     _customTitleColor = titleColor;
-    _titleLabel.textColor = titleColor == nil ? self.presentation.pallete.collectionMenuTextColor : titleColor;
+    UIColor *defaultColor = self.ios6Style ? TGIOS6ThemeGroupedCellTextColor() : self.presentation.pallete.collectionMenuTextColor;
+    _titleLabel.textColor = titleColor == nil ? defaultColor : titleColor;
 }
 
 - (void)setVariant:(NSString *)variant variantColor:(UIColor *)variantColor
 {
     _variantLabel.text = variant;
     _customVariantColor = variantColor;
-    _variantLabel.textColor = variantColor == nil ? self.presentation.pallete.collectionMenuVariantColor : variantColor;
+    UIColor *defaultColor = self.ios6Style ? TGIOS6ThemeGroupedCellVariantColor() : self.presentation.pallete.collectionMenuVariantColor;
+    _variantLabel.textColor = variantColor == nil ? defaultColor : variantColor;
     [self setNeedsLayout];
     [_variantLabel setNeedsDisplay];
 }
@@ -111,7 +144,7 @@
 - (void)setEnabled:(bool)enabled {
     self.userInteractionEnabled = enabled;
     
-    UIColor *color = _customTitleColor ?: self.presentation.pallete.collectionMenuTextColor;
+    UIColor *color = _customTitleColor ?: (self.ios6Style ? TGIOS6ThemeGroupedCellTextColor() : self.presentation.pallete.collectionMenuTextColor);
     _titleLabel.textColor = enabled ? color : [color colorWithAlphaComponent:0.56f];
 }
 

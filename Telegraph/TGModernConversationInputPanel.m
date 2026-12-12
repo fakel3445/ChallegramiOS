@@ -7,9 +7,10 @@
     self = [super initWithFrame:frame];
     if (self)
     {
-        // ========== НЕЖНО-КРАСНЫЙ ФОН ПАНЕЛИ ==========
-        self.backgroundColor = UIColorRGB(0xffe6e6); // Светло-красный
-        // ================================================
+        // Panels are layered over the conversation background and each subclass
+        // paints its own surface, so the base must stay clear. A tinted default
+        // here leaked through as a coloured band under every panel.
+        self.backgroundColor = [UIColor clearColor];
     }
     return self;
 }

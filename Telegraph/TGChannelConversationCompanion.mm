@@ -1,5 +1,6 @@
 #import "TGChannelConversationCompanion.h"
 #import "IOS6Trace.h"
+#import "TGDeletedMessageKeeper.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
@@ -1444,6 +1445,13 @@
                         [deletedMessageIds addObject:@(message.mid)];
                     }
                 }
+                
+                // "Keep deleted messages": this reconciliation removes local
+                // messages the server no longer reports, which is exactly what
+                // the option is meant to preserve. Going through the keeper
+                // rather than just clearing the array also records the ids, so
+                // the messages are rendered as deleted instead of looking normal.
+                [deletedMessageIds setArray:[TGDeletedMessageKeeper filterRemoteDeletedMessageIds:deletedMessageIds peerId:conversationId]];
                 
                 if (deletedMessageIds.count == 0) {
                     IOS6Trace(@"IOS6TRACE channelTailReconcile peer=%lld remote=%d local=%d delete=0", conversationId, (int)remoteMessages.count, (int)localTopMessages.count);

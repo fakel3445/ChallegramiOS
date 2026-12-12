@@ -13,6 +13,7 @@
 #import "TGImageView.h"
 #import "TGLetteredAvatarView.h"
 #import "TGLocationPulseView.h"
+#import "TGIOS6Theme.h"
 #import <QuartzCore/QuartzCore.h>
 
 NSString *const TGLocationPinAnnotationKind = @"TGLocationPinAnnotation";
@@ -378,7 +379,7 @@ NSString *const TGLocationPinAnnotationKind = @"TGLocationPinAnnotation";
     {
         _avatarView.fadeTransitionDuration = 0.3;
         if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-            [_avatarView loadImage:avatarUrl filter:@"circle:55x55" placeholder:placeholder];
+            [_avatarView loadImage:avatarUrl filter:(@"circle:55x55") placeholder:placeholder];
     }
     else
     {

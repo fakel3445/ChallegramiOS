@@ -103,10 +103,14 @@
 @implementation TGCallConfirmedContext
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections {
-    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId gA:gA keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:nil customParameters:nil];
+    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId gA:gA keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:nil customParameters:nil minLayer:0 maxLayer:0 libraryVersions:nil];
 }
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters {
+    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId gA:gA keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters minLayer:0 maxLayer:0 libraryVersions:nil];
+}
+
+- (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gA:(NSData *)gA keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters minLayer:(int32_t)minLayer maxLayer:(int32_t)maxLayer libraryVersions:(NSArray *)libraryVersions {
     self = [super init];
     if (self != nil) {
         _callId = callId;
@@ -120,6 +124,9 @@
         _alternativeConnections = alternativeConnections ?: @[];
         _webrtcConnections = webrtcConnections ?: @[];
         _customParameters = customParameters ?: @"";
+        _minLayer = minLayer;
+        _maxLayer = maxLayer;
+        _libraryVersions = libraryVersions ?: @[];
     }
     return self;
 }
@@ -129,10 +136,14 @@
 @implementation TGCallOngoingContext
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections {
-    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId key:key keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:nil customParameters:nil];
+    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId key:key keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:nil customParameters:nil minLayer:0 maxLayer:0 libraryVersions:nil];
 }
 
 - (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters {
+    return [self initWithCallId:callId accessHash:accessHash date:date adminId:adminId participantId:participantId key:key keyFingerprint:keyFingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters minLayer:0 maxLayer:0 libraryVersions:nil];
+}
+
+- (instancetype)initWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId key:(NSData *)key keyFingerprint:(int64_t)keyFingerprint defaultConnection:(TGCallConnectionDescription *)defaultConnection alternativeConnections:(NSArray *)alternativeConnections webrtcConnections:(NSArray *)webrtcConnections customParameters:(NSString *)customParameters minLayer:(int32_t)minLayer maxLayer:(int32_t)maxLayer libraryVersions:(NSArray *)libraryVersions {
     self = [super init];
     if (self != nil) {
         _callId = callId;
@@ -146,6 +157,9 @@
         _alternativeConnections = alternativeConnections ?: @[];
         _webrtcConnections = webrtcConnections ?: @[];
         _customParameters = customParameters ?: @"";
+        _minLayer = minLayer;
+        _maxLayer = maxLayer;
+        _libraryVersions = libraryVersions ?: @[];
     }
     return self;
 }

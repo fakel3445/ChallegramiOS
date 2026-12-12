@@ -235,6 +235,17 @@ int64_t TGIOS6ApiChatIdForConversation(TGConversation *conversation)
             
             self.isVerified = channel.flags & (1 << 7);
             self.isChannelGroup = channel.flags & (1 << 8);
+
+            // A Channel object received from Telegram is authoritative for the
+            // forum bit. Keep a separate "known" bit because old database
+            // rows have no TGConversationFlagIsForum bit at all, and otherwise
+            // "old/unknown" is indistinguishable from "known non-forum".
+            self.flags |= TGConversationFlagForumKnown;
+            if (channel.flags & (1 << 30))
+                self.flags |= TGConversationFlagIsForum;
+            else
+                self.flags &= ~TGConversationFlagIsForum;
+
             self.everybodyCanAddMembers = channel.flags & (1 << 10);
             self.signaturesEnabled = channel.flags & (1 << 11);
             self.isMin = channel.flags & (1 << 12);

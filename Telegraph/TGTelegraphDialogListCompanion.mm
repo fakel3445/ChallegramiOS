@@ -1,4 +1,5 @@
 #import "TGTelegraphDialogListCompanion.h"
+#import "TGCommon.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
@@ -136,6 +137,12 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
     bool _loadedAd;
     
     SMetaDisposable *_unreadDialogsDisposable;
+    
+    bool _ios6FolderPreloadActive;
+    bool _ios6FolderPreloadRequestInFlight;
+    bool _ios6FolderPreloadResumeScheduled;
+    bool _ios6FolderPreloadRetryScheduled;
+    int _ios6FolderPreloadRetryCount;
 }
 
 @property (nonatomic, strong) NSMutableArray *conversationList;
@@ -740,6 +747,75 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
     }
 }
 
+- (void)ios6ContinueFolderDialogPreload
+{
+    if (!_ios6FolderPreloadActive || _ios6FolderPreloadRequestInFlight)
+        return;
+
+    if (!_canLoadMore)
+    {
+        _ios6FolderPreloadActive = false;
+        _ios6FolderPreloadResumeScheduled = false;
+        _ios6FolderPreloadRetryScheduled = false;
+        _ios6FolderPreloadRetryCount = 0;
+        return;
+    }
+
+    TGDialogListController *controller = self.dialogListController;
+    if ([controller dialogListIsFastScrolling])
+    {
+        if (!_ios6FolderPreloadResumeScheduled)
+        {
+            _ios6FolderPreloadResumeScheduled = true;
+            __weak TGTelegraphDialogListCompanion *weakSelf = self;
+            TGDispatchAfter(0.25, dispatch_get_main_queue(), ^
+            {
+                __strong TGTelegraphDialogListCompanion *strongSelf = weakSelf;
+                if (strongSelf != nil)
+                {
+                    strongSelf->_ios6FolderPreloadResumeScheduled = false;
+                    [strongSelf ios6ContinueFolderDialogPreload];
+                }
+            });
+        }
+        return;
+    }
+
+    int limit = 40;
+    switch (devicePerformanceClass())
+    {
+        case TGPerformanceClassConstrained: limit = 12; break;
+        case TGPerformanceClassBalanced: limit = 24; break;
+        case TGPerformanceClassFast: limit = 40; break;
+        case TGPerformanceClassHigh: limit = 60; break;
+    }
+
+    _ios6FolderPreloadRequestInFlight = true;
+    [self loadMoreItems:limit];
+}
+
+- (bool)ios6FolderPreloadActive
+{
+    return _ios6FolderPreloadActive;
+}
+
+- (void)ios6PreloadAllDialogsForFolders
+{
+    if (_ios6FolderPreloadActive)
+        return;
+
+    if (!_canLoadMore)
+    {
+        return;
+    }
+
+    _ios6FolderPreloadActive = true;
+    _ios6FolderPreloadRequestInFlight = false;
+    _ios6FolderPreloadRetryScheduled = false;
+    _ios6FolderPreloadRetryCount = 0;
+    [self ios6ContinueFolderDialogPreload];
+}
+
 - (void)loadMoreItems
 {
     [self loadMoreItems:0];
@@ -756,6 +832,11 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
         [_archiveConversationList removeAllObjects];
         _canLoadMore = true;
         _loadedAd = false;
+        _ios6FolderPreloadActive = false;
+        _ios6FolderPreloadRequestInFlight = false;
+        _ios6FolderPreloadResumeScheduled = false;
+        _ios6FolderPreloadRetryScheduled = false;
+        _ios6FolderPreloadRetryCount = 0;
         
         dispatch_async(dispatch_get_main_queue(), ^
         {
@@ -1722,6 +1803,35 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
                 });
             }
             
+            if (!ios6ArchiveListRequest && _ios6FolderPreloadActive)
+            {
+                _ios6FolderPreloadRequestInFlight = false;
+                _ios6FolderPreloadRetryScheduled = false;
+                _ios6FolderPreloadRetryCount = 0;
+                if (!_canLoadMore)
+                {
+                    _ios6FolderPreloadActive = false;
+                }
+                else
+                {
+                    NSTimeInterval delay = 0.18;
+                    switch (devicePerformanceClass())
+                    {
+                        case TGPerformanceClassConstrained: delay = 0.65; break;
+                        case TGPerformanceClassBalanced: delay = 0.35; break;
+                        case TGPerformanceClassFast: delay = 0.18; break;
+                        case TGPerformanceClassHigh: delay = 0.10; break;
+                    }
+                    __weak TGTelegraphDialogListCompanion *weakSelf = self;
+                    TGDispatchAfter(delay, dispatch_get_main_queue(), ^
+                    {
+                        __strong TGTelegraphDialogListCompanion *strongSelf = weakSelf;
+                        if (strongSelf != nil)
+                            [strongSelf ios6ContinueFolderDialogPreload];
+                    });
+                }
+            }
+            
             static dispatch_once_t onceToken;
             dispatch_once(&onceToken, ^
             {
@@ -1730,6 +1840,27 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
                     [self dialogListReady];
                 });
             });
+        }
+        else if (_ios6FolderPreloadActive)
+        {
+            _ios6FolderPreloadRequestInFlight = false;
+            if (!_ios6FolderPreloadRetryScheduled)
+            {
+                _ios6FolderPreloadRetryScheduled = true;
+                _ios6FolderPreloadRetryCount++;
+                int retryCount = _ios6FolderPreloadRetryCount;
+                NSTimeInterval delay = MIN(8.0, 0.5 * (1 << MIN(retryCount - 1, 4)));
+                __weak TGTelegraphDialogListCompanion *weakSelf = self;
+                TGDispatchAfter(delay, dispatch_get_main_queue(), ^
+                {
+                    __strong TGTelegraphDialogListCompanion *strongSelf = weakSelf;
+                    if (strongSelf != nil)
+                    {
+                        strongSelf->_ios6FolderPreloadRetryScheduled = false;
+                        [strongSelf ios6ContinueFolderDialogPreload];
+                    }
+                });
+            }
         }
     }
     else if ([path isEqualToString:@"/tg/service/synchronizationstate"])
@@ -1763,6 +1894,11 @@ static NSComparisonResult TGIOS6DialogListPinnedDateFirstCompare(id<TGDialogList
             if (newState != _state)
             {
                 _state = newState;
+                if (newState == TGDialogListStateNormal)
+                {
+                    [self ios6ContinueFolderDialogPreload];
+                    [self.dialogListController ios6SynchronizeDialogState];
+                }
                 
                 __weak TGTelegraphDialogListCompanion *weakSelf = self;
                 [_stateDisposable setDisposable:[[[[SSignal complete] delay:0.3 onQueue:[SQueue mainQueue]] then:[SSignal single:@(newState)]] startWithNext:^(__unused id next)

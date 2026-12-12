@@ -9,6 +9,8 @@
 
 #import "TGAppDelegate.h"
 
+#import "TGCommon.h"
+
 #import "TGDatabase.h"
 
 #import "TGAccountSignals.h"

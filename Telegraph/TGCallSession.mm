@@ -29,10 +29,13 @@ static NSString *TGIOS6CurrentCallsConfig = nil;
 
 @interface NSObject (TGCallWebrtcRuntimeDynamic)
 
++ (NSArray *)versionsWithIncludeReference:(bool)includeReference;
 - (instancetype)initWithReflectorId:(uint8_t)reflectorId hasStun:(bool)hasStun hasTurn:(bool)hasTurn hasTcp:(bool)hasTcp ip:(NSString *)ip port:(int32_t)port username:(NSString *)username password:(NSString *)password;
 - (instancetype)initWithVersion:(NSString *)version customParameters:(NSString *)customParameters queue:(id)queue proxy:(id)proxy networkType:(int32_t)networkType dataSaving:(int32_t)dataSaving derivedState:(NSData *)derivedState key:(NSData *)key isOutgoing:(bool)isOutgoing connections:(NSArray *)connections maxLayer:(int32_t)maxLayer allowP2P:(bool)allowP2P allowTCP:(bool)allowTCP enableStunMarking:(bool)enableStunMarking logPath:(NSString *)logPath statsLogPath:(NSString *)statsLogPath sendSignalingData:(void (^)(NSData *))sendSignalingData videoCapturer:(id)videoCapturer preferredVideoCodec:(NSString *)preferredVideoCodec audioInputDeviceId:(NSString *)audioInputDeviceId audioDevice:(id)audioDevice directConnection:(id)directConnection;
 - (void)addSignalingData:(NSData *)data;
 - (void)stop:(void (^)(NSString *debugLog, int64_t bytesSentWifi, int64_t bytesReceivedWifi, int64_t bytesSentMobile, int64_t bytesReceivedMobile))completion;
+- (void)setSignalBarsChanged:(void (^)(int32_t))signalBarsChanged;
+- (void)setStateChanged:(void (^)(int32_t, int32_t, int32_t, int32_t, int32_t, float))stateChanged;
 
 @end
 
@@ -145,6 +148,11 @@ static NSString *TGIOS6CurrentCallsConfig = nil;
         customParameters = @"{}";
     TGLog(@"IOS6CALL webrtc.runtime.customParametersFallback call=%lld stateLen=%d finalLen=%d", state.callId, (int)state.connection.customParameters.length, (int)customParameters.length);
     
+    int32_t negotiatedMaxLayer = state.connection.maxLayer > TGCallMinLayer ? state.connection.maxLayer : TGCallLegacyMaxLayer;
+    if (negotiatedMaxLayer > TGCallMaxLayer)
+        negotiatedMaxLayer = TGCallMaxLayer;
+    TGLog(@"IOS6CALL webrtc.runtime.layer call=%lld serverMin=%d serverMax=%d negotiated=%d libs=%@", state.callId, state.connection.minLayer, state.connection.maxLayer, negotiatedMaxLayer, state.connection.libraryVersions);
+    
     id context = [[contextClass alloc] initWithVersion:version
                                      customParameters:customParameters
                                                 queue:queue
@@ -155,7 +163,7 @@ static NSString *TGIOS6CurrentCallsConfig = nil;
                                                   key:state.connection.key
                                            isOutgoing:outgoing
                                           connections:connections
-                                             maxLayer:92
+                                              maxLayer:negotiatedMaxLayer
                                              allowP2P:false
                                              allowTCP:true
                                     enableStunMarking:false
@@ -174,7 +182,21 @@ static NSString *TGIOS6CurrentCallsConfig = nil;
     
     self.context = context;
     
-    TGLog(@"IOS6CALL webrtc.runtime.callbacks.disabled call=%lld reason=ios6-block-kvc-crash", state.callId);
+    if (signalBarsChanged != nil && stateChanged != nil) {
+        void (^wrappedSignalBarsChanged)(int32_t) = signalBarsChanged;
+        void (^wrappedStateChanged)(int32_t, int32_t, int32_t, int32_t, int32_t, float) = ^(int32_t state, int32_t videoState, int32_t remoteVideoState, int32_t remoteAudioState, int32_t remoteBatteryLevel, float remotePreferredAspectRatio) {
+            TGCallTransmissionState transmissionState = TGCallTransmissionStateInitializing;
+            if (state == 1) transmissionState = TGCallTransmissionStateEstablished;
+            else if (state == 2) transmissionState = TGCallTransmissionStateFailed;
+            else if (state == 3) transmissionState = TGCallTransmissionStateReconnecting;
+            stateChanged(transmissionState);
+        };
+        [context setSignalBarsChanged:wrappedSignalBarsChanged];
+        [context setStateChanged:wrappedStateChanged];
+        TGLog(@"IOS6CALL webrtc.runtime.callbacks.set call=%lld", state.callId);
+    } else {
+        TGLog(@"IOS6CALL webrtc.runtime.callbacks.disabled call=%lld reason=nil-callbacks", state.callId);
+    }
     
     TGLog(@"IOS6CALL webrtc.runtime.start call=%lld version=%@ connections=%d customParametersLen=%d", state.callId, version, (int)connections.count, (int)customParameters.length);
     _started = true;
@@ -691,45 +713,9 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
                         [connections addObject:connection];
                 }
                 TGLog(@"IOS6CALL voip.start.prepare call=%lld default=%@ alt=%d total=%d webrtc=%d customParametersLen=%d", state.callId, state.connection.defaultConnection, (int)state.connection.alternativeConnections.count, (int)connections.count, (int)state.connection.webrtcConnections.count, (int)state.connection.customParameters.length);
-                if (state.connection.webrtcConnections.count != 0) {
-                    TGLog(@"IOS6CALL webrtc.engine.prepare call=%lld endpoints=%d customParameters=%@", state.callId, (int)state.connection.webrtcConnections.count, state.connection.customParameters);
-                    for (TGCallWebrtcConnectionDescription *connection in state.connection.webrtcConnections) {
-                        TGLog(@"IOS6CALL webrtc.endpoint id=%lld flags=%d turn=%d stun=%d ip=%@ ipv6=%@ port=%d user=%@ passLen=%d",
-                              connection.identifier,
-                              connection.flags,
-                              connection.turn ? 1 : 0,
-                              connection.stun ? 1 : 0,
-                              connection.ipv4,
-                              connection.ipv6,
-                              connection.port,
-                              connection.username,
-                              (int)connection.password.length);
-                    }
-                }
                 
                 NSString *logPath = [[self callLogsPath] stringByAppendingPathComponent:[NSString stringWithFormat:@"%lld-%lld.log", state.callId, state.accessHash]];
                 NSString *statsLogPath = [logPath stringByAppendingString:@".json"];
-                
-                if (state.connection.webrtcConnections.count != 0) {
-                    if (_webrtcRuntime == nil)
-                        _webrtcRuntime = [[TGCallWebrtcRuntime alloc] init];
-                    
-                    bool runtimeStarted = [_webrtcRuntime startWithState:state outgoing:_outgoing logPath:logPath statsLogPath:statsLogPath signalBarsChanged:^(int32_t bars) {
-                        [self signalBarsChanged:bars];
-                    } stateChanged:^(TGCallTransmissionState transmissionState) {
-                        [self webrtcTransmissionStateChanged:transmissionState];
-                    }];
-                    
-                    if (runtimeStarted) {
-                        TGLog(@"IOS6CALL webrtc.runtime.active call=%lld legacySkipped=1", state.callId);
-                        didStartTransmission = true;
-                        return nil;
-                    }
-                    
-                    TGLog(@"IOS6CALL webrtc.engine.missing call=%lld storedWebRtc=%d usingLegacyLibtgvoip=0 signalingApiReady=1 hardBlock=1", state.callId, (int)state.connection.webrtcConnections.count);
-                    [self _discardCurrentCallWithReason:TGCallDiscardReasonDisconnect];
-                    return nil;
-                }
                 
                 for (TGCallConnectionDescription *connection in connections) {
                     if (connection.ipv4.length == 0 || connection.ipv6.length == 0 || connection.peerTag.length < 16) {

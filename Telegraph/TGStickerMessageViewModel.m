@@ -27,6 +27,17 @@
 
 #import "TGModernTextViewModel.h"
 
+#import "TGAnimatedStickerViewModel.h"
+#import "TGAnimatedStickerView.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGClassicSkin.h"
+
+#import <zlib.h>
+#import <inttypes.h>
+#import <Lottie.h>
+
+#import "TGModernView.h"
+#import "TGAppDelegate.h"
+
 #import "TGPresentation.h"
 
 static NSString *TGIOS6StickerReactionSummary(TGMessage *message)
@@ -101,9 +112,15 @@ static UIImage *TGIOS6StickerReactionButtonImage(NSString *emoji, NSInteger coun
     UIImage *image = [cache objectForKey:cacheKey];
     if (image != nil)
         return image;
-    UIFont *font = TGSystemFontOfSize(12.0f);
-    CGSize textSize = [displayText sizeWithFont:font];
-    CGSize size = CGSizeMake(MAX(30.0f, MIN(160.0f, ceil(textSize.width) + 14.0f)), 22.0f);
+UIFont *font = TGSystemFontOfSize(12.0f);
+    UIFont *emojiFont = TGEmojiFontOfSize(12.0f);
+    UIImage *emojiImage = TGEmojiImageOfSize(emoji, 15.0f);
+    CGSize emojiSize = emojiImage == nil ? [emoji sizeWithFont:emojiFont] : CGSizeMake(15.0f, 15.0f);
+    CGSize countSize = countText.length == 0 ? CGSizeZero : [countText sizeWithFont:font];
+    CGFloat contentWidth = ceilf(emojiSize.width);
+    if (countText.length != 0)
+        contentWidth += 3.0f + ceilf(countSize.width);
+    CGSize size = CGSizeMake(MAX(30.0f, MIN(160.0f, contentWidth + 14.0f)), 22.0f);
     UIGraphicsBeginImageContextWithOptions(size, false, 0.0f);
     CGContextRef context = UIGraphicsGetCurrentContext();
     UIColor *backgroundColor = selected ? [UIColor colorWithRed:0.0f green:0.48f blue:0.92f alpha:0.34f] : [UIColor colorWithWhite:0.0f alpha:0.10f];
@@ -112,63 +129,58 @@ static UIImage *TGIOS6StickerReactionButtonImage(NSString *emoji, NSInteger coun
     CGContextAddPath(context, path.CGPath);
     CGContextFillPath(context);
     [[UIColor colorWithWhite:0.55f alpha:1.0f] set];
-    if (countText.length == 0)
-    {
-        CGRect emojiRect = CGRectMake(7.0f, roundf((size.height - textSize.height) / 2.0f) + 1.0f, size.width - 14.0f, textSize.height);
-        [emoji drawInRect:emojiRect withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentCenter];
-    }
+
+    CGFloat contentX = roundf((size.width - contentWidth) / 2.0f);
+    CGRect emojiRect = CGRectMake(contentX, roundf((size.height - emojiSize.height) / 2.0f), ceilf(emojiSize.width), emojiSize.height);
+    if (emojiImage != nil)
+        [emojiImage drawInRect:emojiRect];
     else
-    {
-        CGSize emojiSize = [emoji sizeWithFont:font];
-        CGSize countSize = [countText sizeWithFont:font];
-        CGFloat contentWidth = ceilf(emojiSize.width) + 3.0f + ceilf(countSize.width);
-        CGFloat contentX = roundf((size.width - contentWidth) / 2.0f);
-        [emoji drawInRect:CGRectMake(contentX, roundf((size.height - emojiSize.height) / 2.0f) + 1.0f, ceilf(emojiSize.width), emojiSize.height) withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentLeft];
-        [countText drawInRect:CGRectMake(contentX + ceilf(emojiSize.width) + 3.0f, roundf((size.height - countSize.height) / 2.0f), ceilf(countSize.width), countSize.height) withFont:font lineBreakMode:UILineBreakModeClip alignment:UITextAlignmentLeft];
-    }
+        [emoji drawInRect:CGRectOffset(emojiRect, 0.0f, 1.0f) withFont:emojiFont lineBreakMode:NSLineBreakByClipping alignment:NSTextAlignmentLeft];
+    if (countText.length != 0)
+        [countText drawInRect:CGRectMake(contentX + ceilf(emojiSize.width) + 3.0f, roundf((size.height - countSize.height) / 2.0f), ceilf(countSize.width), countSize.height) withFont:font lineBreakMode:NSLineBreakByClipping alignment:NSTextAlignmentLeft];
     image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
     [cache setObject:image forKey:cacheKey];
     return image;
 }
 
-static UIImage *TGIOS6StickerBubbleBackgroundImage(UIColor *color, CGFloat cornerRadius)
+/*
+ * Glossy highlight strip used over stickers with the iOS 6 chrome.
+ *
+ * Mirrors the highlight the photo models draw, but without any backing plate:
+ * stickers are transparent artwork, so only the specular band is rendered.
+ */
+static UIImage *TGIOS6StickerGlossImage(CGSize size)
 {
-    static NSCache *cache = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^
-    {
-        cache = [[NSCache alloc] init];
-        cache.countLimit = 8;
-    });
-    NSString *cacheKey = [NSString stringWithFormat:@"%@/%.1f", color, cornerRadius];
-    UIImage *image = [cache objectForKey:cacheKey];
-    if (image != nil)
-        return image;
+    if (size.width < 4.0f || size.height < 4.0f)
+        return nil;
 
-    CGFloat diameter = cornerRadius * 2.0f + 1.0f;
-    CGSize size = CGSizeMake(diameter, diameter);
     UIGraphicsBeginImageContextWithOptions(size, false, 0.0f);
     CGContextRef context = UIGraphicsGetCurrentContext();
-    CGContextSetFillColorWithColor(context, color.CGColor);
-    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0.0f, 0.0f, size.width, size.height) cornerRadius:cornerRadius];
+
+    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:(CGRect){CGPointZero, size} cornerRadius:MIN(9.0f, size.height * 0.45f)];
     CGContextAddPath(context, path.CGPath);
-    CGContextFillPath(context);
-    image = UIGraphicsGetImageFromCurrentImageContext();
+    CGContextClip(context);
+
+    CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+    NSArray *colors = @[(id)[[UIColor whiteColor] colorWithAlphaComponent:0.42f].CGColor,
+                        (id)[[UIColor whiteColor] colorWithAlphaComponent:0.24f].CGColor,
+                        (id)[[UIColor whiteColor] colorWithAlphaComponent:0.06f].CGColor,
+                        (id)[[UIColor whiteColor] colorWithAlphaComponent:0.0f].CGColor];
+    CGFloat locations[] = {0.0f, 0.18f, 0.56f, 1.0f};
+    CGGradientRef gradient = CGGradientCreateWithColors(colorSpace, (__bridge CFArrayRef)colors, locations);
+    CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0.0f, size.height), 0);
+    CGGradientRelease(gradient);
+    CGColorSpaceRelease(colorSpace);
+
+    // Thin bright rim along the very top, as on the original controls.
+    CGContextSetFillColorWithColor(context, [[UIColor whiteColor] colorWithAlphaComponent:0.92f].CGColor);
+    CGContextFillRect(context, CGRectMake(5.0f, 0.5f, MAX(0.0f, size.width - 10.0f), 1.5f));
+
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
-    image = [image resizableImageWithCapInsets:UIEdgeInsetsMake(cornerRadius, cornerRadius, cornerRadius, cornerRadius)];
-    [cache setObject:image forKey:cacheKey];
     return image;
 }
-
-static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context, bool incomingAppearance)
-{
-    UIColor *color = incomingAppearance ? context.presentation.pallete.chatIncomingBubbleColor : context.presentation.pallete.chatOutgoingBubbleColor;
-    if (color != nil)
-        return color;
-    return incomingAppearance ? [UIColor colorWithWhite:1.0f alpha:1.0f] : [UIColor colorWithRed:0.87f green:1.0f blue:0.78f alpha:1.0f];
-}
-
 @interface TGStickerMessageViewModel () <TGDoubleTapGestureRecognizerDelegate, UIGestureRecognizerDelegate>
 {
     bool _incoming;
@@ -183,7 +195,17 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
     
     TGDocumentMediaAttachment *_document;
     TGMessageImageViewModel *_imageModel;
-    TGModernImageViewModel *_stickerBubbleModel;
+
+    /*
+     * Lottie-backed overlay, non-nil only for .tgs documents. It sits on top of
+     * the static image model, which keeps handling the download, the thumbnail
+     * and the timestamp overlay.
+     */
+    TGAnimatedStickerViewModel *_animatedStickerModel;
+
+    /* iOS 6 specular highlight over the sticker artwork; nil with modern chrome. */
+    TGModernImageViewModel *_ios6GlossModel;
+
     
     UITapGestureRecognizer *_tapGestureRecognizer;
     TGDoubleTapGestureRecognizer *_boundDoubleTapRecognizer;
@@ -310,11 +332,7 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
         
         _incomingAppearance = _incoming || [authorPeer isKindOfClass:[TGConversation class]] || _savedMessage;
         
-        UIColor *stickerBubbleColor = TGIOS6StickerBubbleColorForContext(context, _incomingAppearance);
-        _stickerBubbleModel = [[TGModernImageViewModel alloc] initWithImage:TGIOS6StickerBubbleBackgroundImage(stickerBubbleColor, 16.0f)];
-        _stickerBubbleModel.skipDrawInContext = true;
-        [self addSubmodel:_stickerBubbleModel];
-        
+
         _imageModel = [[TGMessageImageViewModel alloc] init];
         [_imageModel setPresentation:_context.presentation];
         _imageModel.expectExtendedEdges = true;
@@ -356,6 +374,24 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
         _imageModel.frame = CGRectMake(0.0f, 0.0f, displaySize.width, displaySize.height);
         _imageModel.skipDrawInContext = true;
         [self addSubmodel:_imageModel];
+        
+        if ([TGPresentation classicIOS6Style])
+        {
+            _ios6GlossModel = [[TGModernImageViewModel alloc] initWithImage:nil];
+            _ios6GlossModel.skipDrawInContext = true;
+            _ios6GlossModel.viewUserInteractionDisabled = true;
+            [self addSubmodel:_ios6GlossModel];
+        }
+        
+        // An animated sticker keeps the static model (download, thumbnail,
+        // timestamp) and gets a Lottie view layered on top of it.
+        if ([TGAnimatedStickerViewModel isAnimatedStickerDocument:_document])
+        {
+            _animatedStickerModel = [[TGAnimatedStickerViewModel alloc] initWithDocument:_document];
+            _animatedStickerModel.frame = _imageModel.frame;
+            _animatedStickerModel.skipDrawInContext = true;
+            [self addSubmodel:_animatedStickerModel];
+        }
         
         _imageModel.flexibleTimestamp = true;
         [_imageModel setTimestampString:[TGDateUtils stringForShortTime:(int)message.date] signatureString:nil displayCheckmarks:!_incoming && !(_incomingAppearance && _context.isSavedMessages) && _deliveryState != TGMessageDeliveryStateFailed checkmarkValue:(_incoming ? 0 : ((_deliveryState == TGMessageDeliveryStateDelivered ? 1 : 0) + (_read ? 1 : 0))) displayViews:_messageViews != nil viewsValue:_messageViews.viewCount animated:false];
@@ -489,8 +525,7 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
 {
     [super updateAssets];
     
-    UIColor *stickerBubbleColor = TGIOS6StickerBubbleColorForContext(_context, _incomingAppearance);
-    [_stickerBubbleModel setImage:TGIOS6StickerBubbleBackgroundImage(stickerBubbleColor, 16.0f)];
+
     
     //[_imageModel setTimestampColor:[[TGTelegraphConversationMessageAssetsSource instance] systemMessageBackgroundColor]];
 }
@@ -739,8 +774,7 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
 {
     [super bindSpecialViewsToContainer:container viewStorage:viewStorage atItemPosition:itemPosition];
     
-    [_stickerBubbleModel bindViewToContainer:container viewStorage:viewStorage];
-    [_stickerBubbleModel boundView].frame = CGRectOffset([_stickerBubbleModel boundView].frame, itemPosition.x, itemPosition.y);
+
     
     [_imageModel bindViewToContainer:container viewStorage:viewStorage];
     [_imageModel boundView].frame = CGRectOffset([_imageModel boundView].frame, itemPosition.x, itemPosition.y);
@@ -854,7 +888,7 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
     
     if (_actionButtonModel != nil)
     {
-        [(TGModernButtonView *)_actionButtonModel.boundView removeTarget:self action:@selector(sharePressed) forControlEvents:UIControlEventTouchUpInside];
+        [(TGModernButtonView *)_actionButtonModel.boundView removeTarget:self action:@selector(actionPressed) forControlEvents:UIControlEventTouchUpInside];
     }
     
     [super unbindView:viewStorage];
@@ -1013,9 +1047,18 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
         imageFrame.origin.x += _replyPanOffset;
     
     _imageModel.frame = imageFrame;
+    _animatedStickerModel.frame = imageFrame;
     
-    CGFloat stickerBubblePadding = 8.0f;
-    _stickerBubbleModel.frame = CGRectInset(imageFrame, -stickerBubblePadding, -stickerBubblePadding);
+    if (_ios6GlossModel != nil)
+    {
+        CGFloat sideInset = 7.0f;
+        CGFloat glossHeight = MIN(18.0f, MAX(14.0f, imageFrame.size.height * 0.07f));
+        CGRect glossFrame = CGRectMake(CGRectGetMinX(imageFrame) + sideInset, CGRectGetMinY(imageFrame) + 1.0f, MAX(0.0f, imageFrame.size.width - sideInset * 2.0f), glossHeight);
+        if (!CGSizeEqualToSize(_ios6GlossModel.frame.size, glossFrame.size))
+            [_ios6GlossModel setImage:TGIOS6StickerGlossImage(glossFrame.size)];
+        _ios6GlossModel.frame = glossFrame;
+    }
+    
 
     if (_ios6ReactionButtonModels.count != 0)
     {
@@ -1151,6 +1194,437 @@ static UIColor *TGIOS6StickerBubbleColorForContext(TGModernViewContext *context,
             [_context.companionHandle requestAction:@"userAvatarTapped" options:@{@"uid": @(peerId), @"mid": @(_mid)}];
         }
     }
+}
+
+@end
+
+#pragma mark - Animated stickers (.tgs)
+
+/*
+ * The Lottie-backed renderer and its modern-view wrapper live here rather than in
+ * their own translation units: TGStickerMessageViewModel is their only owner, and
+ * the Xcode project for this fork is edited by hand, so keeping them in an
+ * already-compiled file avoids "undefined symbols" from a missing Sources entry.
+ * The public interfaces stay in TGAnimatedStickerView.h / TGAnimatedStickerViewModel.h.
+ */
+/*
+ * Inflates a gzip or zlib stream. Implemented locally instead of reusing
+ * TGPaintGZipInflate so that this file does not have to pull in the OpenGL
+ * headers that TGPaintUtils.h includes.
+ */
+static NSData *TGAnimatedStickerInflate(NSData *data)
+{
+    if (data.length == 0)
+        return nil;
+
+    NSUInteger halfLength = MAX((NSUInteger)1024, data.length / 2);
+    NSMutableData *decompressed = [[NSMutableData alloc] initWithLength:data.length + halfLength];
+
+    z_stream stream;
+    memset(&stream, 0, sizeof(stream));
+    stream.next_in = (Bytef *)data.bytes;
+    stream.avail_in = (uInt)data.length;
+
+    // 15 + 32 enables automatic gzip/zlib header detection.
+    if (inflateInit2(&stream, 15 + 32) != Z_OK)
+        return nil;
+
+    bool done = false;
+    while (!done)
+    {
+        if (stream.total_out >= decompressed.length)
+            [decompressed increaseLengthBy:halfLength];
+
+        stream.next_out = (Bytef *)decompressed.mutableBytes + stream.total_out;
+        stream.avail_out = (uInt)(decompressed.length - stream.total_out);
+
+        int status = inflate(&stream, Z_SYNC_FLUSH);
+        if (status == Z_STREAM_END)
+            done = true;
+        else if (status != Z_OK)
+            break;
+    }
+
+    NSUInteger producedLength = stream.total_out;
+    inflateEnd(&stream);
+
+    if (!done)
+        return nil;
+
+    [decompressed setLength:producedLength];
+    return decompressed;
+}
+
+static NSDictionary *TGAnimatedStickerParseFile(NSString *filePath)
+{
+    NSData *data = [[NSData alloc] initWithContentsOfFile:filePath options:NSDataReadingMappedIfSafe error:NULL];
+    if (data.length == 0)
+        return nil;
+
+    // .tgs files are gzipped; plain .json is accepted as well.
+    const uint8_t *bytes = data.bytes;
+    bool gzipped = data.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
+
+    NSData *jsonData = gzipped ? TGAnimatedStickerInflate(data) : data;
+    if (jsonData.length == 0)
+        jsonData = TGAnimatedStickerInflate(data);
+    if (jsonData.length == 0)
+        return nil;
+
+    id json = nil;
+    @try {
+        json = [NSJSONSerialization JSONObjectWithData:jsonData options:0 error:NULL];
+    }
+    @catch (NSException *exception) {
+        json = nil;
+    }
+
+    return [json isKindOfClass:[NSDictionary class]] ? json : nil;
+}
+
+
+@interface TGAnimatedStickerView ()
+{
+    LOTAnimationView *_animationView;
+    NSString *_filePath;
+    int32_t _loadGeneration;
+    bool _shouldPlay;
+}
+
+@property (nonatomic, copy) void (^onLoadFailed)(void);
+@end
+
+@implementation TGAnimatedStickerView
+
+@synthesize filePath = _filePath;
+
+- (instancetype)initWithFrame:(CGRect)frame
+{
+    self = [super initWithFrame:frame];
+    if (self != nil)
+    {
+        self.backgroundColor = [UIColor clearColor];
+        self.opaque = false;
+        self.userInteractionEnabled = false;
+        _loop = true;
+        _shouldPlay = true;
+    }
+    return self;
+}
+
++ (dispatch_queue_t)loadQueue
+{
+    static dispatch_queue_t queue = NULL;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        queue = dispatch_queue_create("org.telegram.animatedSticker", NULL);
+    });
+    return queue;
+}
+
+- (void)setFilePath:(NSString *)filePath
+{
+    if (filePath == _filePath || [filePath isEqualToString:_filePath])
+        return;
+
+    _filePath = [filePath copy];
+    _loadGeneration++;
+
+    [_animationView removeFromSuperview];
+    _animationView = nil;
+
+    if (filePath.length == 0)
+        return;
+
+    int32_t generation = _loadGeneration;
+    __weak TGAnimatedStickerView *weakSelf = self;
+
+dispatch_async([TGAnimatedStickerView loadQueue], ^
+    {
+        NSDictionary *json = TGAnimatedStickerParseFile(filePath);
+        if (json == nil)
+        {
+            dispatch_async(dispatch_get_main_queue(), ^
+            {
+                __strong TGAnimatedStickerView *strongSelf = weakSelf;
+                if (strongSelf == nil || strongSelf->_loadGeneration != generation)
+                    return;
+
+                // The file may still be mid-download; forget the path so the
+                // owner can retry parsing it instead of giving up forever.
+                strongSelf->_filePath = nil;
+                if (strongSelf->_onLoadFailed != nil)
+                    strongSelf->_onLoadFailed();
+            });
+            return;
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^
+        {
+            __strong TGAnimatedStickerView *strongSelf = weakSelf;
+            if (strongSelf == nil || strongSelf->_loadGeneration != generation)
+                return;
+
+            [strongSelf _setComposition:[LOTComposition animationFromJSON:json]];
+        });
+    });
+}
+
+- (void)_setComposition:(LOTComposition *)composition
+{
+    if (composition == nil)
+    {
+        _filePath = nil;
+        if (_onLoadFailed != nil)
+            _onLoadFailed();
+        return;
+    }
+
+    _animationView = [[LOTAnimationView alloc] initWithModel:composition inBundle:[NSBundle mainBundle]];
+    if (_animationView == nil)
+        return;
+
+    _animationView.userInteractionEnabled = false;
+    _animationView.loopAnimation = _loop;
+    _animationView.contentMode = UIViewContentModeScaleAspectFit;
+    _animationView.frame = self.bounds;
+    [self addSubview:_animationView];
+
+    [self setNeedsLayout];
+
+    if (_shouldPlay)
+        [_animationView play];
+
+    if (_onReady != nil)
+        _onReady();
+}
+
+- (void)setLoop:(bool)loop
+{
+    _loop = loop;
+    _animationView.loopAnimation = loop;
+}
+
+- (void)play
+{
+    _shouldPlay = true;
+    if (_animationView != nil && !_animationView.isAnimationPlaying)
+        [_animationView play];
+}
+
+- (void)pause
+{
+    _shouldPlay = false;
+    [_animationView pause];
+}
+
+- (void)reset
+{
+    _animationView.animationProgress = 0.0f;
+}
+
+- (bool)isPlaying
+{
+    return _animationView.isAnimationPlaying;
+}
+
+- (void)layoutSubviews
+{
+    [super layoutSubviews];
+
+    _animationView.frame = self.bounds;
+}
+
+@end
+
+/*
+ * Recycled view used by the model. TGAnimatedStickerView itself stays free of
+ * the conversation-specific TGModernView protocol so it can also be used from
+ * plain UIKit hierarchies (sticker preview, keyboard).
+ */
+@interface TGAnimatedStickerModernView : TGAnimatedStickerView <TGModernView>
+
+@property (nonatomic, strong) NSString *viewIdentifier;
+@property (nonatomic, strong) NSString *viewStateIdentifier;
+
+@end
+
+@implementation TGAnimatedStickerModernView
+
+- (void)willBecomeRecycled
+{
+    [self pause];
+    [self setFilePath:nil];
+}
+
+@end
+
+
+@interface TGAnimatedStickerViewModel ()
+{
+    TGDocumentMediaAttachment *_document;
+    NSString *_filePath;
+
+    bool _loaded;
+
+    /* Retry generation while the sticker pipeline is still downloading. */
+    int32_t _waitGeneration;
+    bool _waiting;
+    /* Bounded retries, so a sticker that never arrives stops costing timers. */
+    int32_t _waitAttempts;
+}
+@end
+
+@implementation TGAnimatedStickerViewModel
+
+- (instancetype)initWithDocument:(TGDocumentMediaAttachment *)document
+{
+    self = [super init];
+    if (self != nil)
+    {
+        _document = document;
+        _filePath = [TGAnimatedStickerViewModel filePathForDocument:document];
+        self.viewUserInteractionDisabled = true;
+        self.skipDrawInContext = true;
+    }
+    return self;
+}
+
+- (Class)viewClass
+{
+    return [TGAnimatedStickerModernView class];
+}
+
++ (bool)isAnimatedStickerDocument:(TGDocumentMediaAttachment *)document
+{
+    if (document == nil)
+        return false;
+
+    return TGAnimatedStickerIsAnimatedStickerMimeType(document.mimeType, document.fileName);
+}
+
++ (NSString *)filePathForDocument:(TGDocumentMediaAttachment *)document
+{
+    if (document == nil)
+        return nil;
+
+    static NSString *filesDirectory = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        filesDirectory = [[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"files"];
+    });
+
+    // Same layout as TGStickerImageDataSource: files/<documentId>/<fileName>.
+    NSString *directoryName = document.documentId != 0
+        ? [[NSString alloc] initWithFormat:@"%" PRIx64 "", (int64_t)document.documentId]
+        : [[NSString alloc] initWithFormat:@"local%" PRIx64 "", (int64_t)document.localDocumentId];
+
+    return [[filesDirectory stringByAppendingPathComponent:directoryName] stringByAppendingPathComponent:document.fileName];
+}
+
+- (void)bindViewToContainer:(UIView *)container viewStorage:(TGModernViewStorage *)viewStorage
+{
+    [super bindViewToContainer:container viewStorage:viewStorage];
+
+    [self updatePlayback];
+}
+
+- (void)unbindView:(TGModernViewStorage *)viewStorage
+{
+    // Invalidates any pending retry.
+    _waitGeneration++;
+    _waiting = false;
+    _waitAttempts = 0;
+    _loaded = false;
+
+    [super unbindView:viewStorage];
+}
+
+- (void)updatePlayback
+{
+    TGAnimatedStickerModernView *view = (TGAnimatedStickerModernView *)[self boundView];
+    if (view == nil)
+        return;
+
+    if (_loaded)
+        return;
+
+    if (_filePath.length != 0 && [[NSFileManager defaultManager] fileExistsAtPath:_filePath isDirectory:NULL])
+    {
+        if (_waiting)
+            return;
+
+        _waiting = true;
+        _waitAttempts++;
+        int32_t generation = ++_waitGeneration;
+        __weak TGAnimatedStickerViewModel *weakSelf = self;
+
+        view.onReady = ^
+        {
+            __strong TGAnimatedStickerViewModel *strongSelf = weakSelf;
+            if (strongSelf == nil || strongSelf->_waitGeneration != generation)
+                return;
+            strongSelf->_loaded = true;
+            strongSelf->_waiting = false;
+            strongSelf->_waitAttempts = 0;
+        };
+
+        view.onLoadFailed = ^
+        {
+            __strong TGAnimatedStickerViewModel *strongSelf = weakSelf;
+            if (strongSelf == nil || strongSelf->_waitGeneration != generation)
+                return;
+
+            strongSelf->_waiting = false;
+            if (strongSelf->_waitAttempts > 60)
+                return;
+
+            // A parse can fail because the file was still being written; try
+            // again shortly instead of leaving the bubble empty.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^
+            {
+                __strong TGAnimatedStickerViewModel *retrySelf = weakSelf;
+                if (retrySelf == nil || retrySelf->_waitGeneration != generation)
+                    return;
+                [retrySelf updatePlayback];
+            });
+        };
+
+        [view setFilePath:_filePath];
+        if (TGAnimatedStickersAutoplay())
+            [view play];
+        else
+            [view pause];
+        return;
+    }
+
+    // ~30 s of polling. Past that the document is not coming in this session and
+    // the static thumbnail underneath stays on screen.
+    if (_waitAttempts > 60)
+        return;
+
+    // The static sticker pipeline is still fetching the document; poll for it
+    // instead of duplicating the download logic here. A weak self reference and
+    // a generation counter keep this free of retain cycles.
+    if (_waiting)
+        return;
+
+    _waiting = true;
+    _waitAttempts++;
+    int32_t generation = ++_waitGeneration;
+    __weak TGAnimatedStickerViewModel *weakSelf = self;
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^
+    {
+        __strong TGAnimatedStickerViewModel *strongSelf = weakSelf;
+        if (strongSelf == nil || strongSelf->_waitGeneration != generation)
+            return;
+
+        strongSelf->_waiting = false;
+        [strongSelf updatePlayback];
+    });
 }
 
 @end

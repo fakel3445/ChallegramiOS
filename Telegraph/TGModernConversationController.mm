@@ -14,6 +14,7 @@
 
 #import "TGUpdateStateRequestBuilder.h"
 #import "TGDatabaseUpdateMessage.h"
+#import "TGDeletedMessageKeeper.h"
 
 #import "TGModernConversationCompanion.h"
 
@@ -126,13 +127,18 @@ static NSMutableDictionary *TGIOS6ReactionPolicyCache(void)
         {
             UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
             button.tag = index++;
-            // Use the real emoji font explicitly.  UIKit's system font on
-            // iOS 6 does not perform emoji fallback for every newer glyph,
-            // even when an updated AppleColorEmoji font is installed.
-            UIFont *emojiFont = [UIFont fontWithName:@"AppleColorEmoji" size:27.0f];
-            button.titleLabel.font = emojiFont ?: [UIFont systemFontOfSize:27.0f];
-            [button setTitle:reaction forState:UIControlStateNormal];
-            [button setTitleColor:[UIColor blackColor] forState:UIControlStateNormal];
+            UIImage *emojiImage = TGEmojiImageOfSize(reaction, 30.0f);
+            if (emojiImage != nil)
+            {
+                [button setImage:emojiImage forState:UIControlStateNormal];
+                button.imageView.contentMode = UIViewContentModeCenter;
+            }
+            else
+            {
+                button.titleLabel.font = TGEmojiFontOfSize(27.0f);
+                [button setTitle:reaction forState:UIControlStateNormal];
+                [button setTitleColor:[UIColor blackColor] forState:UIControlStateNormal];
+            }
             [button addTarget:self action:@selector(reactionPressed:) forControlEvents:UIControlEventTouchUpInside];
             [self addSubview:button];
             [buttons addObject:button];
@@ -512,6 +518,12 @@ typedef enum {
     TGObserverProxy *_applicationDidEnterBackgroundProxy;
     TGObserverProxy *_applicationDidBecomeActiveProxy;
     
+    /*
+     * "Keep deleted messages": fires when a remote deletion was suppressed, so
+     * the affected cells can be dimmed while the chat is already open.
+     */
+    TGObserverProxy *_deletedMessagesUpdatedProxy;
+    
     TGObserverProxy *_dropboxProxy;
     UIPopoverController *_legacyCameraPopoverController;
     
@@ -697,6 +709,8 @@ typedef enum {
         _applicationWillResignActiveProxy = [[TGObserverProxy alloc] initWithTarget:self targetSelector:@selector(applicationWillResignActive:) name:UIApplicationWillResignActiveNotification];
         _applicationDidEnterBackgroundProxy = [[TGObserverProxy alloc] initWithTarget:self targetSelector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification];
         _applicationDidBecomeActiveProxy = [[TGObserverProxy alloc] initWithTarget:self targetSelector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification];
+        
+        _deletedMessagesUpdatedProxy = [[TGObserverProxy alloc] initWithTarget:self targetSelector:@selector(deletedMessagesUpdated:) name:TGDeletedMessagesUpdatedNotification];
         
         _titleView = [[TGModernConversationTitleView alloc] initWithFrame:CGRectMake(0, 0, 1, 1)];
         _titleView.delegate = self;
@@ -1693,6 +1707,28 @@ typedef enum {
     
     if (_currentAudioRecorder != nil) {
         [self finishAudioRecording:true];
+    }
+}
+
+/*
+ * "Keep deleted messages": a remote deletion was suppressed, so the messages it
+ * covered have to be re-rendered as deleted.
+ *
+ * Only the opacity of the already-bound cells changes, so re-binding the item is
+ * enough - there is no need to invalidate the layout or reload the history.
+ */
+- (void)deletedMessagesUpdated:(NSNotification *)__unused notification
+{
+    if (![self isViewLoaded])
+        return;
+    
+    for (TGModernCollectionCell *cell in [_collectionView visibleCells])
+    {
+        TGMessageModernConversationItem *item = [cell boundItem];
+        if (![item isKindOfClass:[TGMessageModernConversationItem class]])
+            continue;
+        
+        cell.contentAlpha = [TGDeletedMessageKeeper isMessageDeleted:item->_message.mid peerId:item->_message.cid] ? [TGDeletedMessageKeeper deletedMessageAlpha] : 1.0f;
     }
 }
 
@@ -7429,6 +7465,12 @@ typedef enum {
 - (void)setTitle:(NSString *)title
 {
     [_titleView setTitle:title];
+
+    // Custom badges are granted per user; in the legacy id scheme only user
+    // peers are positive, so chats and channels are excluded automatically.
+    int64_t peerId = [self peerId];
+    TGUser *badgeUser = peerId > 0 ? [TGDatabaseInstance() loadUser:(int32_t)peerId] : nil;
+    [_titleView setUserBadgeUserId:peerId > 0 ? peerId : 0 username:badgeUser.userName];
 }
 
 - (void)setTitleIcons:(NSArray *)titleIcons
@@ -8998,9 +9040,14 @@ typedef enum {
         
         for (NSDictionary *description in itemDescriptions)
         {
+            // Keep this list in sync with the keys handled by
+            // -controllerWantsToSendImagesWithDescriptions:. A media key missing
+            // here is routed to the document path instead, which only knows
+            // local files, so the message is dropped without any error.
             if (description[@"localImage"] || description[@"remoteImage"] || description[@"downloadImage"]
                 || description[@"downloadDocument"] || description[@"downloadExternalGif"]
-                || description[@"downloadExternalImage"] || description[@"remoteDocument"]
+                || description[@"downloadExternalImage"] || description[@"downloadExternalDocument"]
+                || description[@"remoteDocument"]
                 || description[@"remoteCachedDocument"] || description[@"assetImage"] || description[@"assetVideo"] || description[@"cameraVideo"])
             {
                 [mediaDescriptions addObject:description];

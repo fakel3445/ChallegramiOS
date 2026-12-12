@@ -6,6 +6,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGModernButton.h"
 
+#import "TGPresentation.h"
+
 static UIImage *arrowImage(UIColor *color) {
     static UIImage *image = nil;
     static dispatch_once_t onceToken;
@@ -154,7 +156,7 @@ static UIImage *arrowImage(UIColor *color) {
         {
             _avatarView.fadeTransitionDuration = 0.3;
             if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-                [_avatarView loadImage:avatarUrl filter:@"circle:32x32" placeholder:placeholder];
+                [_avatarView loadImage:avatarUrl filter:(@"circle:32x32") placeholder:placeholder];
         }
         else
         {

@@ -17,6 +17,7 @@
 #import "TGDayPresentationPallete.h"
 #import "TGNightPresentationPallete.h"
 #import "TGNightBluePresentationPallete.h"
+#import "TGRedGramPresentationPallete.h"
 
 #import "TGWallpaperManager.h"
 #import "../submodules/LegacyComponents/LegacyComponents/TGColorWallpaperInfo.h"
@@ -36,9 +37,12 @@
     TGCheckCollectionItem *_dayItem;
     TGCheckCollectionItem *_nightItem;
     TGCheckCollectionItem *_nightBlueItem;
+    TGCheckCollectionItem *_redGramItem;
+    TGCheckCollectionItem *_emojiStockItem;
+    TGCheckCollectionItem *_emojiNewItem;
+    TGCheckCollectionItem *_emojiCombinedItem;
     
     TGDisclosureActionCollectionItem *_autoNightItem;
-    TGSwitchCollectionItem *_classicIOS6StyleItem;
 }
 
 @property (nonatomic, strong) ASHandle *actionHandle;
@@ -118,14 +122,14 @@
         
         [self updateColorItem:TGPresentation.currentSavedPallete];
         
-        _classicIOS6StyleItem = [[TGSwitchCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ClassicIOS6Style") isOn:[TGPresentation classicIOS6Style]];
-        _classicIOS6StyleItem.interfaceHandle = _actionHandle;
-        TGCollectionMenuSection *interfaceStyleSection = [[TGCollectionMenuSection alloc] initWithItems:@
+        TGCollectionMenuSection *emojiSection = [[TGCollectionMenuSection alloc] initWithItems:@
         [
-         [[TGHeaderCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.InterfaceStyle")],
-         _classicIOS6StyleItem
+         [[TGHeaderCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.Emoji")],
+         _emojiStockItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.EmojiStockOnly") action:@selector(emojiStockPressed)],
+         _emojiNewItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.EmojiNewOnly") action:@selector(emojiNewPressed)],
+         _emojiCombinedItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.EmojiCombined") action:@selector(emojiCombinedPressed)]
         ]];
-        [self.menuSections addSection:interfaceStyleSection];
+        [self.menuSections addSection:emojiSection];
         
         TGCollectionMenuSection *themeSection = [[TGCollectionMenuSection alloc] initWithItems:@
         [
@@ -133,11 +137,13 @@
          _dayClassicItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeDayClassic") action:@selector(dayClassicPressed)],
          _dayItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeDay") action:@selector(dayPressed)],
          _nightBlueItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeNightBlue") action:@selector(nightBluePressed)],
-         _nightItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeNight") action:@selector(nightPressed)]
+         _nightItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeNight") action:@selector(nightPressed)],
+         _redGramItem = [[TGCheckCollectionItem alloc] initWithTitle:TGLocalized(@"Appearance.ThemeRedGram") action:@selector(redGramPressed)]
         ]];
         [self.menuSections addSection:themeSection];
 
         [self updateSelection];
+        [self updateEmojiSelection];
         
         [ActionStageInstance() watchForPaths:@[@"/tg/assets/currentWallpaperInfo"] watcher:self];
     }
@@ -310,6 +316,52 @@
     [self setPallete:pallete applyColorWallpaper:true];
 }
 
+- (void)redGramPressed
+{
+    if (_redGramItem.isChecked)
+        return;
+
+    // Light theme with red accents.
+    [self setPallete:[TGRedGramPresentationPallete new] applyColorWallpaper:false];
+
+    TGWallpaperInfo *info = [[TGWallpaperManager instance] builtinWallpaperList].firstObject;
+    [[TGWallpaperManager instance] setCurrentWallpaperWithInfo:info];
+}
+
+- (void)updateEmojiRenderMode:(TGEmojiRenderMode)mode
+{
+    if (TGCurrentEmojiRenderMode() == mode)
+        return;
+
+    TGSetEmojiRenderMode(mode);
+    [self updateEmojiSelection];
+    [_previewItem refreshMetrics];
+    [self.collectionView reloadData];
+}
+
+- (void)emojiStockPressed
+{
+    [self updateEmojiRenderMode:TGEmojiRenderModeStockOnly];
+}
+
+- (void)emojiNewPressed
+{
+    [self updateEmojiRenderMode:TGEmojiRenderModeNewOnly];
+}
+
+- (void)emojiCombinedPressed
+{
+    [self updateEmojiRenderMode:TGEmojiRenderModeCombined];
+}
+
+- (void)updateEmojiSelection
+{
+    TGEmojiRenderMode mode = TGCurrentEmojiRenderMode();
+    _emojiStockItem.isChecked = mode == TGEmojiRenderModeStockOnly;
+    _emojiNewItem.isChecked = mode == TGEmojiRenderModeNewOnly;
+    _emojiCombinedItem.isChecked = mode == TGEmojiRenderModeCombined;
+}
+
 - (void)setPallete:(TGPresentationPallete *)pallete applyColorWallpaper:(bool)applyColorWallpaper
 {
     if (applyColorWallpaper)
@@ -344,13 +396,6 @@
 
 - (void)actionStageActionRequested:(NSString *)action options:(id)options
 {
-    if ([action isEqualToString:@"switchItemChanged"] && options[@"item"] == _classicIOS6StyleItem)
-    {
-        [TGPresentation setClassicIOS6Style:_classicIOS6StyleItem.isOn];
-        [_previewItem refreshMetrics];
-        [self.collectionView reloadData];
-        [self setNeedsStatusBarAppearanceUpdate];
-    }
 }
 
 - (void)updateSelection
@@ -360,6 +405,7 @@
     _dayItem.isChecked = [savedPallete isMemberOfClass:[TGDayPresentationPallete class]];
     _nightItem.isChecked = [savedPallete isMemberOfClass:[TGNightPresentationPallete class]];
     _nightBlueItem.isChecked = [savedPallete isMemberOfClass:[TGNightBluePresentationPallete class]];
+    _redGramItem.isChecked = [savedPallete isMemberOfClass:[TGRedGramPresentationPallete class]];
 }
 
 - (NSArray *)messages

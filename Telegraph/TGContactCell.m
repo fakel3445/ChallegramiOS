@@ -17,10 +17,15 @@
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGPresentation.h"
+#import "TGUserBadgeManager.h"
 
 @interface TGContactCell ()
 {
     CALayer *_separatorLayer;
+
+    /* Custom badge granted through the badge server; nil when the user has none. */
+    UIImageView *_userBadgeView;
+    id _badgeObserver;
 }
 
 @property (nonatomic, strong) TGLetteredAvatarView *avatarView;
@@ -111,6 +116,12 @@
     return self;
 }
 
+- (void)dealloc
+{
+    if (_badgeObserver != nil)
+        [[NSNotificationCenter defaultCenter] removeObserver:_badgeObserver];
+}
+
 - (void)setPresentation:(TGPresentation *)presentation
 {
     _presentation = presentation;
@@ -176,6 +187,8 @@
 
 - (void)resetView:(bool)animateState
 {
+    [self updateUserBadge];
+
     NSString *displayFirstName = _titleTextFirst;
     NSString *displayLastName = _titleTextSecond;
     if (TGIsKorean())
@@ -223,10 +236,10 @@
             if (animateState)
             {
                 UIImage *currentImage = [_avatarView currentImage];
-                [_avatarView loadImage:_avatarUrl filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
+                [_avatarView loadImage:_avatarUrl filter:@"circle:45x45" placeholder:(currentImage != nil ? currentImage : placeholder) forceFade:true];
             }
             else
-                [_avatarView loadImage:_avatarUrl filter:TGIsPad() ? @"circle:45x45" : @"circle:40x40" placeholder:placeholder];
+                [_avatarView loadImage:_avatarUrl filter:@"circle:45x45" placeholder:placeholder];
         }
     }
     else
@@ -387,6 +400,79 @@
     }
     
     _contactContentsView.titleOffset = CGPointMake(avatarWidth + 21 + leftPadding, titleLabelsY);
+
+    [self layoutUserBadgeWithViewSize:viewSize titleY:titleLabelsY];
+}
+
+#pragma mark - Custom badges
+
+/*
+ * Badges come from the badge server and are keyed by user id, so the view is
+ * created lazily and removed again as cells are reused for other users.
+ */
+- (void)updateUserBadge
+{
+    if (_badgeObserver == nil)
+    {
+        // The artwork may still be downloading when the list first appears.
+        __weak TGContactCell *weakSelf = self;
+        _badgeObserver = [[NSNotificationCenter defaultCenter] addObserverForName:TGUserBadgesUpdatedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *notification)
+        {
+            __strong TGContactCell *strongSelf = weakSelf;
+            [strongSelf updateUserBadge];
+        }];
+    }
+
+    UIImage *badgeImage = [[TGUserBadgeManager instance] badgeImageForUserId:_itemId username:self.user.userName];
+
+    if (badgeImage == nil)
+    {
+        if (_userBadgeView != nil)
+        {
+            [_userBadgeView removeFromSuperview];
+            _userBadgeView = nil;
+            [self setNeedsLayout];
+        }
+
+        // The image may still be downloading; a notification will refresh it.
+        if (_itemId != 0)
+            [[TGUserBadgeManager instance] refresh];
+
+        return;
+    }
+
+    if (_userBadgeView == nil)
+    {
+        _userBadgeView = [[UIImageView alloc] init];
+        _userBadgeView.contentMode = UIViewContentModeScaleAspectFit;
+        _userBadgeView.userInteractionEnabled = false;
+        [self.contentView addSubview:_userBadgeView];
+    }
+
+    _userBadgeView.image = badgeImage;
+    [self setNeedsLayout];
+}
+
+- (void)layoutUserBadgeWithViewSize:(CGSize)viewSize titleY:(CGFloat)titleLabelsY
+{
+    if (_userBadgeView == nil)
+        return;
+
+    UIFont *firstFont = (_contactContentsView.titleBoldMode & 1) ? _contactContentsView.titleBoldFont : _contactContentsView.titleFont;
+    UIFont *secondFont = (_contactContentsView.titleBoldMode & 2) ? _contactContentsView.titleBoldFont : _contactContentsView.titleFont;
+    CGFloat titleWidth = [_contactContentsView.titleFirst sizeWithFont:firstFont].width;
+    if (_contactContentsView.titleSecond.length != 0)
+        titleWidth += 4.0f + [_contactContentsView.titleSecond sizeWithFont:secondFont].width;
+
+    // Fixed 16 pt height, width derived from the artwork's aspect ratio, so
+    // badges of different shapes all sit on the same baseline.
+    CGFloat badgeHeight = 16.0f;
+    CGSize imageSize = _userBadgeView.image.size;
+    CGFloat badgeWidth = imageSize.height > FLT_EPSILON ? CGFloor(imageSize.width * badgeHeight / imageSize.height) : badgeHeight;
+    badgeWidth = MIN(MAX(badgeWidth, 12.0f), 80.0f);
+
+    CGFloat badgeX = MIN(_contactContentsView.titleOffset.x + titleWidth + 5.0f, viewSize.width - badgeWidth - 8.0f);
+    _userBadgeView.frame = CGRectMake(CGFloor(badgeX), CGFloor(titleLabelsY + 1.0f), badgeWidth, badgeHeight);
 }
 
 - (void)setSelected:(BOOL)selected animated:(BOOL)animated

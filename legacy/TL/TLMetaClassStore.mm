@@ -8232,10 +8232,13 @@ static void CodexSkipNotificationSound(NSInputStream *is)
             [is readInt32];
         
         IOS6_NOOP_LOG(@"IOS6AUTH skipped updateDialogFilterOrder count=%d", count);
-        return self;
     }
     
     IOS6_NOOP_LOG(@"IOS6AUTH skipped updateDialogFilters sig=0x%08x", signature);
+    
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"TGIOS6DialogFiltersUpdated" object:nil];
+    });
     return self;
 }
 
@@ -8279,6 +8282,45 @@ static TLupdates_State *CodexReadUpdatesStateCompat(NSInputStream *is, id<TLSeri
     
     return (TLupdates_State *)TLMetaClassStore::constructObject(is, stateSignature, environment, nil, error);
 }
+
+@interface TLCodexForumTopicsResult : TLmessages_Messages$messages_messagesSlice
+@property (nonatomic, strong) NSArray *ios6_forumTopics;
+@property (nonatomic) int32_t pts;
+@property (nonatomic) bool orderByCreateDate;
+@end
+
+@implementation TLCodexForumTopicsResult
+@end
+
+@interface TLCodexForumTopicsParser : TLmessages_Messages
+@end
+
+@implementation TLCodexForumTopicsParser
+
+- (id<TLObject>)TLdeserialize:(NSInputStream *)is signature:(int32_t)__unused signature environment:(id<TLSerializationEnvironment>)environment context:(TLSerializationContext *)__unused context error:(__autoreleasing NSError **)error
+{
+    TLCodexForumTopicsResult *result = [[TLCodexForumTopicsResult alloc] init];
+    int32_t flags = [is readInt32];
+    result.orderByCreateDate = (flags & (1 << 0)) != 0;
+    result.count = [is readInt32];
+    result.ios6_forumTopics = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.messages = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.chats = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.users = CodexReadObjectVector(is, environment, error);
+    if (error != nil && *error != nil)
+        return nil;
+    result.pts = [is readInt32];
+    IOS6_NOOP_LOG(@"IOS6FORUM topics.result count=%d parsed=%d messages=%d chats=%d users=%d pts=%d", result.count, (int)result.ios6_forumTopics.count, (int)result.messages.count, (int)result.chats.count, (int)result.users.count, result.pts);
+    return result;
+}
+
+@end
 
 @interface TLCodexModernUpdatesParser : TLUpdates$updates
 @end
@@ -9905,7 +9947,7 @@ void TLMetaClassStore::mergeScheme(TLScheme *scheme)
         manualObjectParsers[(int32_t)0xeafdf716] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x5f2d1df2] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0xb81c7034] = [[TLCodexSkipObjectParser alloc] init];
-        manualObjectParsers[(int32_t)0x367617d3] = [[TLCodexSkipObjectParser alloc] init];
+        manualObjectParsers[(int32_t)0x367617d3] = [[TLCodexForumTopicsParser alloc] init];
         manualObjectParsers[(int32_t)0x43b46b20] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x481eadfa] = [[TLCodexSkipObjectParser alloc] init];
         manualObjectParsers[(int32_t)0x7a1e11d1] = [[TLCodexSkipObjectParser alloc] init];
@@ -10291,6 +10333,45 @@ TLConstructedValue TLMetaClassStore::constructValue(NSInputStream *is, int32_t s
     
     switch (signature)
     {
+        // QR login: auth.LoginToken is polymorphic and has no generated class in
+        // this fork, so the three variants are parsed here into an NSDictionary.
+        // TGIOS6QRLoginController reads it back by the "loginTokenKind" key.
+        case (int32_t)0x629f1980: // auth.loginToken expires:int token:bytes
+        {
+            int32_t expires = [is readInt32];
+            NSData *tokenData = [is readBytes];
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @0,
+                                     @"expires": @(expires),
+                                     @"token": (tokenData ?: [NSData data]) };
+            return result;
+        }
+        case (int32_t)0x068e9916: // auth.loginTokenMigrateTo dc_id:int token:bytes
+        {
+            int32_t dcId = [is readInt32];
+            NSData *tokenData = [is readBytes];
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @1,
+                                     @"dcId": @(dcId),
+                                     @"token": (tokenData ?: [NSData data]) };
+            return result;
+        }
+        case (int32_t)0x390d5c5e: // auth.loginTokenSuccess authorization:auth.Authorization
+        {
+            // The nested auth.Authorization is a registered class, so read it
+            // through the normal object path.
+            int32_t authSignature = [is readInt32];
+            id authorization = TLMetaClassStore::constructObject(is, authSignature, environment, nil, error);
+            if (error != nil && *error != nil)
+                return TLConstructedValue();
+            TLConstructedValue result;
+            result.type = TLConstructedValueTypeObject;
+            result.nativeObject = @{ @"loginTokenKind": @2,
+                                     @"authorization": (authorization ?: [NSNull null]) };
+            return result;
+        }
         case TL_INT32_CONSTRUCTOR:
         {
             TLConstructedValue result;

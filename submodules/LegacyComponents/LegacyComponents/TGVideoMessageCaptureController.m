@@ -1,5 +1,7 @@
 #import "TGVideoMessageCaptureController.h"
 
+#import "TGClassicSkin.h"
+
 #import "LegacyComponentsInternal.h"
 
 #import "TGCameraController.h"
@@ -159,7 +161,9 @@ typedef enum
         _queue = [[SQueue alloc] init];
         
         _previousDuration = 0.0;
-        _preferredPosition = AVCaptureDevicePositionFront;
+        // FlowGram setting: start round video messages with the rear camera.
+        // The in-call flip button still works, this only picks the initial side.
+        _preferredPosition = TGRoundVideoUsesRearCamera() ? AVCaptureDevicePositionBack : AVCaptureDevicePositionFront;
         
         self.isImportant = true;
         _controlsFrame = controlsFrame;

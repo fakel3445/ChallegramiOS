@@ -81,8 +81,8 @@
     
     if (avatarUri.length == 0)
         [_avatarView loadUserPlaceholderWithSize:size uid:user.uid firstName:user.firstName lastName:user.lastName placeholder:placeholder];
-    else if (!TGStringCompare([_avatarView currentUrl], avatarUri))
-        [_avatarView loadImage:avatarUri filter:@"circle:66x66" placeholder:placeholder];
+    if (!TGStringCompare([_avatarView currentUrl], avatarUri))
+        [_avatarView loadImage:avatarUri filter:(@"circle:66x66") placeholder:placeholder];
     
     [self setNeedsLayout];
 }

@@ -1,6 +1,7 @@
 #import "TGUpdateStateRequestBuilder.h"
 #import "IOS6Trace.h"
 #import "IOS6NotificationProbe.h"
+#import "TGDeletedMessageKeeper.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
@@ -1565,6 +1566,10 @@ static bool _initialUpdatesScheduled = false;
             } else if ([updatePhoneCall.phone_call isKindOfClass:[TLPhoneCall$phoneCall class]]) {
                 TLPhoneCall$phoneCall *concreteCall = (TLPhoneCall$phoneCall *)updatePhoneCall.phone_call;
                 TGLog(@"IOS6CALL update.confirmed call=%lld access=%lld admin=%d participant=%d", concreteCall.n_id, concreteCall.access_hash, concreteCall.admin_id, concreteCall.participant_id);
+                NSArray *protocolLibraryVersions = concreteCall.protocol.library_versions ?: [NSArray array];
+                int32_t protocolMinLayer = concreteCall.protocol.min_layer;
+                int32_t protocolMaxLayer = concreteCall.protocol.max_layer;
+                TGLog(@"IOS6CALL update.confirmed.protocol call=%lld min=%d max=%d versions=%@", concreteCall.n_id, protocolMinLayer, protocolMaxLayer, protocolLibraryVersions);
                 NSMutableArray *webrtcConnections = [[NSMutableArray alloc] init];
                 NSString *customParameters = @"";
                 if ([concreteCall respondsToSelector:NSSelectorFromString(@"custom_parameters")]) {
@@ -1613,9 +1618,9 @@ static bool _initialUpdatesScheduled = false;
                     else if (callConnection != nil)
                         [alternativeConnections addObject:callConnection];
                 }
-                TGLog(@"IOS6CALL update.confirmed.context legacyDefault=%@ legacyAlt=%d webrtc=%d customParametersLen=%d", defaultConnection, (int)alternativeConnections.count, (int)webrtcConnections.count, (int)customParameters.length);
+                TGLog(@"IOS6CALL update.confirmed.context legacyDefault=%@ legacyAlt=%d webrtc=%d customParametersLen=%d protocolMin=%d protocolMax=%d protocolVersions=%@", defaultConnection, (int)alternativeConnections.count, (int)webrtcConnections.count, (int)customParameters.length, protocolMinLayer, protocolMaxLayer, protocolLibraryVersions);
                 
-                TGCallConfirmedContext *callContext = [[TGCallConfirmedContext alloc] initWithCallId:concreteCall.n_id accessHash:concreteCall.access_hash date:concreteCall.date adminId:concreteCall.admin_id participantId:concreteCall.participant_id gA:concreteCall.g_a_or_b keyFingerprint:concreteCall.key_fingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters];
+                TGCallConfirmedContext *callContext = [[TGCallConfirmedContext alloc] initWithCallId:concreteCall.n_id accessHash:concreteCall.access_hash date:concreteCall.date adminId:concreteCall.admin_id participantId:concreteCall.participant_id gA:concreteCall.g_a_or_b keyFingerprint:concreteCall.key_fingerprint defaultConnection:defaultConnection alternativeConnections:alternativeConnections webrtcConnections:webrtcConnections customParameters:customParameters minLayer:protocolMinLayer maxLayer:protocolMaxLayer libraryVersions:protocolLibraryVersions];
                 [TGTelegraphInstance.callManager updateCallContextWithCallId:concreteCall.n_id callContext:callContext];
             } else if ([updatePhoneCall.phone_call isKindOfClass:[TLPhoneCall$phoneCallDiscardedMeta class]]) {
                 TLPhoneCall$phoneCallDiscardedMeta *concreteCall = (TLPhoneCall$phoneCallDiscardedMeta *)updatePhoneCall.phone_call;
@@ -2134,6 +2139,10 @@ static bool _initialUpdatesScheduled = false;
             [array addObject:@(messageId)];
         }
         
+        // "Keep deleted messages": drop the server-driven removals while the
+        // rest of the transaction (pts, read state, webpages) is still applied.
+        NSDictionary *effectiveRemoveMessageIdsByPeerId = [TGDeletedMessageKeeper filterRemoteDeletedMessageIdsByPeerId:removeMessageIdsByPeerId];
+        
         for (TGWebPageMediaAttachment *webPage in updatedWebpages) {
             [self addWebPage:webPage];
             notifyAwaitingWebPageListeners(webPage);
@@ -2144,8 +2153,8 @@ static bool _initialUpdatesScheduled = false;
         }
         
         TGLog(@"IOS6STATE updates.transaction added=%d edited=%d messageUpdates=%d removePeers=%d chats=%d drafts=%d readIn=%d readOut=%d unreadMarks=%d webpages=%d",
-            (int)addedMessages.count, (int)editedMessages.count, (int)messageUpdates.count, (int)removeMessageIdsByPeerId.count, (int)chatItems.count, (int)updatePeerDrafts.count, (int)maxIncomingReadIds.count, (int)maxOutgoingReadIds.count, (int)updatePeerReadMarks.count, (int)updatedWebpages.count);
-        [TGDatabaseInstance() transactionAddMessages:addedMessages notifyAddedMessages:true removeMessages:removeMessageIdsByPeerId updateMessages:messageUpdates updatePeerDrafts:updatePeerDrafts removeMessagesInteractive:nil keepDates:false removeMessagesInteractiveForEveryone:false updateConversationDatas:chatItems applyMaxIncomingReadIds:maxIncomingReadIds applyMaxOutgoingReadIds:maxOutgoingReadIds applyMaxOutgoingReadDates:maxOutgoingReadDates applyUnreadMarks:updatePeerReadMarks readHistoryForPeerIds:nil resetPeerReadStates:nil resetPeerUnseenMentionsStates:nil clearConversationsWithPeerIds:nil clearConversationsInteractive:false removeConversationsWithPeerIds:nil updatePinnedConversations:nil synchronizePinnedConversations:false forceReplacePinnedConversations:false readMessageContentsInteractive:nil deleteEarlierHistory:nil updateFeededChannels:nil newlyJoinedFeedId:nil synchronizeFeededChannels:false calculateUnreadChats:false];
+            (int)addedMessages.count, (int)editedMessages.count, (int)messageUpdates.count, (int)effectiveRemoveMessageIdsByPeerId.count, (int)chatItems.count, (int)updatePeerDrafts.count, (int)maxIncomingReadIds.count, (int)maxOutgoingReadIds.count, (int)updatePeerReadMarks.count, (int)updatedWebpages.count);
+        [TGDatabaseInstance() transactionAddMessages:addedMessages notifyAddedMessages:true removeMessages:effectiveRemoveMessageIdsByPeerId updateMessages:messageUpdates updatePeerDrafts:updatePeerDrafts removeMessagesInteractive:nil keepDates:false removeMessagesInteractiveForEveryone:false updateConversationDatas:chatItems applyMaxIncomingReadIds:maxIncomingReadIds applyMaxOutgoingReadIds:maxOutgoingReadIds applyMaxOutgoingReadDates:maxOutgoingReadDates applyUnreadMarks:updatePeerReadMarks readHistoryForPeerIds:nil resetPeerReadStates:nil resetPeerUnseenMentionsStates:nil clearConversationsWithPeerIds:nil clearConversationsInteractive:false removeConversationsWithPeerIds:nil updatePinnedConversations:nil synchronizePinnedConversations:false forceReplacePinnedConversations:false readMessageContentsInteractive:nil deleteEarlierHistory:nil updateFeededChannels:nil newlyJoinedFeedId:nil synchronizeFeededChannels:false calculateUnreadChats:false];
         
         NSMutableArray *chatParticipantsArray = [[NSMutableArray alloc] init];
         

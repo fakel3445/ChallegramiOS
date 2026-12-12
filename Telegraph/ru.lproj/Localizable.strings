@@ -42,7 +42,7 @@
 "MESSAGE_STICKER" = "%1$@ прислал(а) Вам стикер %2$@";
 "CHAT_MESSAGE_STICKER" = "%1$@ прислал(а) стикер %3$@ в группу «%2$@»";
 
-"CONTACT_JOINED" = "%1$@ теперь в RedGram!";
+"CONTACT_JOINED" = "%1$@ теперь в FlowGram!";
 
 "AUTH_REGION" = "Вход с нового устройства: %1$@; местоположение: %2$@";
 
@@ -179,38 +179,38 @@
 
 
 // Tour
-"Tour.Title1" = "RedGram";
+"Tour.Title1" = "FlowGram";
 "Tour.Text1" = "Самый **быстрый** мессенджер в мире.\n **Бесплатный** и **безопасный**.";
 
 "Tour.Title2" = "Быстрый";
-"Tour.Text2" = "**RedGram** доставляет сообщения\nбыстрее любого другого мессенджера.";
+"Tour.Text2" = "**FlowGram** доставляет сообщения\nбыстрее любого другого мессенджера.";
 
 "Tour.Title3" = "Мощный";
-"Tour.Text3" = "В **RedGram** нет никаких \nограничений по размерам.";
+"Tour.Text3" = "В **FlowGram** нет никаких \nограничений по размерам.";
 
 "Tour.Title4" = "Безопасный";
-"Tour.Text4" = "**RedGram** защищает Вашу\nпереписку от злоумышленников.";
+"Tour.Text4" = "**FlowGram** защищает Вашу\nпереписку от злоумышленников.";
 
 "Tour.Title5" = "Облачный";
-"Tour.Text5" = "В  **RedGram** можно переписываться с любого количества устройств.";
+"Tour.Text5" = "В  **FlowGram** можно переписываться с любого количества устройств.";
 
 "Tour.Title6" = "Бесплатный";
-"Tour.Text6" = "**RedGram** всегда будет бесплатным!\nНикакой рекламы. Никаких подписок.";
+"Tour.Text6" = "**FlowGram** всегда будет бесплатным!\nНикакой рекламы. Никаких подписок.";
 
 "Tour.StartButton" = "Начать общение";
 
 // Login
 "Login.PhoneAndCountryHelp" = "Проверьте код страны и введите номер Вашего телефона.";
-"Login.CodeSentInternal" = "Мы отправили код через **RedGram** на Ваши другие устройства";
+"Login.CodeSentInternal" = "Мы отправили код через **FlowGram** на Ваши другие устройства";
 "Login.HaveNotReceivedCodeInternal" = "Не получили код?";
 "Login.CodeSentSms" = "Мы отправили вам SMS\nс проверочным кодом";
 "Login.Code" = "Код проверки";
-"Login.CallRequestState1" = "RedGram позвонит Вам через %d:%.2d";
+"Login.CallRequestState1" = "FlowGram позвонит Вам через %d:%.2d";
 "Login.CallRequestState2" = "Запрашиваю звонок для диктовки кода...";
-"Login.CallRequestState3" = "RedGram набирает ваш номер\n[Не получили код?]";
+"Login.CallRequestState3" = "FlowGram набирает ваш номер\n[Не получили код?]";
 "Login.EmailNotConfiguredError" = "Пожалуйста, настройте электронную почту.";
 "Login.EmailCodeSubject" = "%@: проблема с кодом проверки";
-"Login.EmailCodeBody" = "Номер моего телефона:\n%@\n\nНе удаётся получить код для входа в RedGram.";
+"Login.EmailCodeBody" = "Номер моего телефона:\n%@\n\nНе удаётся получить код для входа в FlowGram.";
 "Login.UnknownError" = "Произошла ошибка. Пожалуйста, попробуйте позже.";
 "Login.InvalidCodeError" = "Вы ввели неправильный код. Попробуйте ещё раз.";
 "Login.NetworkError" = "Пожалуйста, проверьте соединение с интернетом и повторите попытку.";
@@ -270,10 +270,10 @@
 "Contacts.Title" = "Контакты";
 "Contacts.FailedToSendInvitesMessage" = "Произошла ошибка.";
 "Contacts.AccessDeniedError" = "Требуется доступ к контактам";
-"Contacts.AccessDeniedHelpLandscape" = "Зайдите в настройки вашего %@ > Конфиденциальность > Контакты и переведите переключатель «RedGram» в состояние ВКЛ.";
-"Contacts.AccessDeniedHelpPortrait" = "Зайдите в настройки вашего %@ > Конфиденциальность > Контакты и переведите переключатель «RedGram» в состояние ВКЛ.";
+"Contacts.AccessDeniedHelpLandscape" = "Зайдите в настройки вашего %@ > Конфиденциальность > Контакты и переведите переключатель «FlowGram» в состояние ВКЛ.";
+"Contacts.AccessDeniedHelpPortrait" = "Зайдите в настройки вашего %@ > Конфиденциальность > Контакты и переведите переключатель «FlowGram» в состояние ВКЛ.";
 "Contacts.AccessDeniedHelpON" = "ВКЛ";
-"Contacts.InviteToTelegram" = "Пригласить в RedGram";
+"Contacts.InviteToTelegram" = "Пригласить в FlowGram";
 "Contacts.InviteFriends" = "Пригласить";
 "Contacts.SelectAll" = "Выбрать всех";
 
@@ -305,7 +305,7 @@
 "Conversation.Contact" = "Контакт";
 "Conversation.BlockUser" = "Заблокировать пользователя";
 "Conversation.UnblockUser" = "Разблокировать пользователя";
-"Conversation.UnsupportedMedia" = "Это сообщение не поддерживается вашей версией RedGram. Пожалуйста, обновите приложение, чтобы его увидеть:\n@RedGramiOS6";
+"Conversation.UnsupportedMedia" = "Это сообщение не поддерживается вашей версией FlowGram. Пожалуйста, обновите приложение, чтобы его увидеть:\n@FlowGramiOS6";
 "Conversation.EncryptionWaiting" = "Ожидаем появления %@ в сети…";
 "Conversation.EncryptionProcessing" = "Обмен ключами шифрования…";
 "Conversation.EmptyPlaceholder" = "Сообщений пока нет...";
@@ -351,9 +351,9 @@
 "Notification.CreatedChat" = "%@ создал(а) группу";
 "Notification.CreatedChannel" = "Канал создан";
 "Notification.CreatedChatWithTitle" = "%@ создал(а) группу «%@»";
-"Notification.Joined" = "%@ теперь в RedGram!";
+"Notification.Joined" = "%@ теперь в FlowGram!";
 "Notification.ChangedGroupName" = "%@ изменил(а) название группы на «%@»";
-"Notification.NewAuthDetected" = "%1$@, мы зафиксировали вход в ваш аккаунта с  нового устройства. \n\nДата: %2$@, %3$@\nВремя: %4$@\nУстройство: %5$@\nМестоположение: %6$@\n\nЕсли это были не Вы, пожалуйста зайдите в Настройки > Конфиденциальность >  Активные сеансы и выберите «Завершить все другие сеансы».\n\nЕсли вам кажется, что кто-то может пользоваться Вашим аккаунтом без Вашего ведома, мы советуем включить двухэтапную аутентификацию в настройках безопасности.\n\nИскренне ваша,\nКоманда RedGram";
+"Notification.NewAuthDetected" = "%1$@, мы зафиксировали вход в ваш аккаунта с  нового устройства. \n\nДата: %2$@, %3$@\nВремя: %4$@\nУстройство: %5$@\nМестоположение: %6$@\n\nЕсли это были не Вы, пожалуйста зайдите в Настройки > Конфиденциальность >  Активные сеансы и выберите «Завершить все другие сеансы».\n\nЕсли вам кажется, что кто-то может пользоваться Вашим аккаунтом без Вашего ведома, мы советуем включить двухэтапную аутентификацию в настройках безопасности.\n\nИскренне ваша,\nКоманда FlowGram";
 "Notification.MessageLifetimeChanged" = "%1$@ включил(а) удаление по таймеру через %2$@";
 "Notification.MessageLifetimeChangedOutgoing" = "Вы включили удаление по таймеру через %1$@";
 "Notification.MessageLifetimeRemoved" = "%1$@ отключил(а) удаление по таймеру";
@@ -433,7 +433,7 @@
 "UserInfo.NotificationsDisabled" = "Выкл.";
 "UserInfo.NotificationsEnable" = "Включить";
 "UserInfo.NotificationsDisable" = "Выключить";
-"UserInfo.Invite" = "Пригласить в RedGram";
+"UserInfo.Invite" = "Пригласить в FlowGram";
 
 // New Contact
 "NewContact.Title" = "Новый контакт";
@@ -470,7 +470,7 @@
 
 // Encryption Key
 "EncryptionKey.Title" = "Ключ шифрования";
-"EncryptionKey.Description" = "Это изображение и текст основаны на ключе шифрования для секретного чата с %1$@.\n\nЕсли они выглядят так же на устройстве %2$@, ваше соединение надёжно зашифровано.\n\nУзнайте больше на RedGram.org";
+"EncryptionKey.Description" = "Это изображение и текст основаны на ключе шифрования для секретного чата с %1$@.\n\nЕсли они выглядят так же на устройстве %2$@, ваше соединение надёжно зашифровано.\n\nУзнайте больше на FlowGram.org";
 
 // Conversation media
 "ConversationMedia.Title" = "Материалы";
@@ -507,7 +507,7 @@
 "Settings.BlockedUsers" = "Чёрный список";
 "Settings.ChatBackground" = "Фон для чатов";
 "Settings.Support" = "Помощь";
-"Settings.FAQ" = "Вопросы о RedGram";
+"Settings.FAQ" = "Вопросы о FlowGram";
 "Settings.FAQ_URL" = "http://t.me/@redgram_support";
 "Settings.FAQ_Intro" = "Halal";
 "Settings.FAQ_Button" = "Ответы";
@@ -517,14 +517,14 @@
 "Notifications.Title" = "Уведомления";
 "Notifications.BackgroundNotificationsHeader" = "ФОНОВАЯ ДОСТАВКА";
 "Notifications.BackgroundNotifications" = "Фоновые уведомления";
-"Notifications.BackgroundNotificationsHelp" = "Если выключено, RedGram закрывает фоновое соединение и не показывает уведомления вне приложения.";
+"Notifications.BackgroundNotificationsHelp" = "Если выключено, FlowGram закрывает фоновое соединение и не показывает уведомления вне приложения.";
 "Notifications.ApplePushNotifications" = "Apple Push (APNs)";
-"Notifications.ApplePushNotificationsHelp" = "Надёжно доставляет системные push-уведомления, даже когда RedGram спит. Доступно пользователям Premium.";
+"Notifications.ApplePushNotificationsHelp" = "Надёжно доставляет системные push-уведомления, даже когда FlowGram спит. Доступно пользователям Premium.";
 "PremiumFeature.Title" = "Премиум-функция";
 "PremiumFeature.GroupHelp" = "Эта функция не настроена в публичной сборке исходников.";
 "PremiumFeature.OpenGroup" = "Перейти в группу";
 "Settings.Premium" = "Premium";
-"Premium.APNsHelp" = "Apple Push доставляет уведомления, даже когда RedGram приостановлен системой. Это надёжнее и расходует меньше батареи, чем постоянная работа приложения в фоне.";
+"Premium.APNsHelp" = "Apple Push доставляет уведомления, даже когда FlowGram приостановлен системой. Это надёжнее и расходует меньше батареи, чем постоянная работа приложения в фоне.";
 "Premium.SkeuoHelp" = "Включает классическое оформление в стиле iOS 6. Эта настройка изменяет только внешний вид интерфейса и чатов.";
 "Notifications.MessageNotifications" = "УВЕДОМЛЕНИЯ О СООБЩЕНИЯХ";
 "Notifications.MessageNotificationsAlert" = "Сигнал";
@@ -1443,6 +1443,28 @@
 "SharedMedia.EmptyMusicText" = "Здесь будет показана вся музыка, которой делились в этом чате.";
 
 "ChatSettings.AutoPlayAnimations" = "Автозапуск GIF";
+"ChatSettings.KeepDeletedMessages" = "Сохранять удалённые сообщения";
+"ChatSettings.BadgeServer" = "Сервер бейджей";
+"ChatSettings.BadgeServerHelp" = "Адрес сервера бейджей FlowGram, например https://badges.example.com. Оставьте пустым, чтобы отключить бейджи.";
+"FlowGram.OwnerBadgeTitle" = "Создатель клиента RedGram/FlowGram";
+"FlowGram.RoundVideoTitle" = "ВИДЕОСООБЩЕНИЯ";
+"FlowGram.ShowBadges" = "Показывать бейджики";
+"FlowGram.ShowBadgesHelp" = "Показывать бейджики рядом с именами в чатах, контактах и профилях. Бейджики выдаёт сервис FlowGram.";
+"FlowGram.StickersTitle" = "СТИКЕРЫ";
+"FlowGram.AnimatedStickersAutoplayHelp" = "Анимированные стикеры начнут воспроизводиться сразу после загрузки. Выключите, чтобы показывать только первый кадр — так легче для старых устройств.";
+"FlowGram.AnimatedStickersAutoplay" = "Проигрывать анимированные стикеры";
+"FlowGram.DownloadAllStickers" = "Загрузить все стикеры";
+"FlowGram.HistoryTitle" = "ИСТОРИЯ СООБЩЕНИЙ";
+"FlowGram.Title" = "FlowGram";
+"FlowGram.RoundVideoRearCamera" = "Задняя камера";
+"FlowGram.BadgesTitle" = "БЕЙДЖИКИ";
+"ChatSettings.KeepDeletedMessagesHelp" = "Сообщения, удалённые другими, останутся в вашей истории. Сообщения, удалённые вами, удаляются как обычно.";
+"FlowGram.RoundVideoRearCameraHelp" = "Запись кружков будет начинаться с задней камеры. Камеру по-прежнему можно переключить во время записи.";
+"FlowGram.2xProxyTitle" = "2XPROXY";
+"FlowGram.2xProxyToggle" = "Включить 2xProxy";
+"FlowGram.2xProxyManage" = "Выбрать сервер (Авто: Наименьший пинг)";
+"FlowGram.2xProxyServerFormat" = "Сервер: %@";
+"FlowGram.2xProxyHelp" = "2xProxy удваивает скорость соединения, маршрутизируя трафик через два прокси одновременно. Пока не выбран работающий прокси, остаётся включённым.";
 
 "GroupInfo.ChatAdmins" = "Добавить администраторов";
 
@@ -2857,10 +2879,15 @@ Unused sets are archived when you add more.";
 "Appearance.ColorTheme" = "ЦВЕТОВАЯ ТЕМА";
 "Appearance.InterfaceStyle" = "СТИЛЬ ИНТЕРФЕЙСА";
 "Appearance.ClassicIOS6Style" = "Классический стиль iOS 6";
+"Appearance.Emoji" = "ЭМОДЗИ";
+"Appearance.EmojiStockOnly" = "Только стандартные";
+"Appearance.EmojiNewOnly" = "Только новые";
+"Appearance.EmojiCombined" = "Объединённые";
 "Appearance.ThemeDayClassic" = "Классическая";
 "Appearance.ThemeDay" = "Дневная";
 "Appearance.ThemeNight" = "Ночная";
 "Appearance.ThemeNightBlue" = "Темно-синяя";
+"Appearance.ThemeRedGram" = "RedGram";
 "Appearance.PreviewReplyAuthor" = "Svcayon4ik";
 "Appearance.PreviewReplyText" = "На этот раз что-нибудь посложнее";
 "Appearance.PreviewIncomingText" = "Чем ворон похож на письменный стол?";
@@ -2868,8 +2895,152 @@ Unused sets are archived when you add more.";
 "Appearance.AccentColor" = "Цвет элементов";
 "Appearance.PickAccentColor" = "Выберите цвет";
 "Settings.Donate" = "Донат";
-"Settings.DonateInfo" = "Поддержите RedGram client чтобы помочь развитию";
+"Settings.DonateInfo" = "Поддержите FlowGram client чтобы помочь развитию";
 "Settings.DonateButton" = "Открыть страницу доната";
 "Settings.Autors" = "Разработчики";
-"Settings.AutorsInfo" = "Авторы клиента RedGram\n @svcayon4ik \n Содатели иконок \n @menstry и @Qualcomm \n сенюшка \n @lowspecialist \n чтобы попасть отпишите сюда - @redgramsupport";
+"Settings.AutorsInfo" = "Авторы клиента FlowGram\n @svcayon4ik \n @fakel3445 \n Содатели иконок \n @menstry и @Qualcomm \n сенюшка \n @lowspecialist \n чтобы попасть отпишите сюда - @redgramsupport";
 "Settings.AutorsButton" = "Перейти в канал";
+"Date.ChatDateHeaderYear" = "%1$@ %2$@, %3$@";
+"GroupInfo.BroadcastListNamePlaceholder" = "Название списка";
+"BroadcastListInfo.AddRecipient" = "Добавить получателя";
+"PhotoEditor.Set" = "Применить";
+"PhotoEditor.Skip" = "Пропустить";
+"MediaPicker.Nof" = "%@ из";
+"SharedMedia.TitleLink" = "Ссылки";
+"Compose.NewChannel.Members" = "УЧАСТНИКИ";
+"Channel.Management.ErrorNotMember" = "%@ ещё не вступил(а) в канал. Пригласить?";
+"PhotoEditor.TintTool" = "Оттенок";
+"PhotoEditor.CurvesTool" = "Кривые";
+"Channel.ErrorAddBlocked" = "Извините, вы не можете добавить этого пользователя в каналы.";
+"Notification.GroupActivated" = "Группа деактивирована";
+"StickerPack.ShowStickers" = "Показать стикеры";
+"PhotoEditor.QualityVeryLow" = "Очень низкое";
+"PhotoEditor.QualityLow" = "Низкое";
+"PhotoEditor.QualityMedium" = "Среднее";
+"PhotoEditor.QualityHigh" = "Высокое";
+"PhotoEditor.QualityVeryHigh" = "Очень высокое";
+"LiveLocationUpdated.YesterdayAt" = "обновлено вчера в %@";
+"NotificationSettings.ContactJoined" = "Новые контакты";
+"Appearance.AutoNightTheme" = "Ночная тема по расписанию";
+"Appearance.AutoNightThemeDisabled" = "Выключено";
+"AutoNightTheme.Title" = "Ночная тема по расписанию";
+"AutoNightTheme.Disabled" = "Выключено";
+"AutoNightTheme.Scheduled" = "По расписанию";
+"AutoNightTheme.Automatic" = "Автоматически";
+"AutoNightTheme.ScheduleSection" = "РАСПИСАНИЕ";
+"AutoNightTheme.UseSunsetSunrise" = "Закат и рассвет по местоположению";
+"AutoNightTheme.ScheduledFrom" = "С";
+"AutoNightTheme.ScheduledTo" = "По";
+"AutoNightTheme.UpdateLocation" = "Обновить местоположение";
+"AutoNightTheme.NotAvailable" = "Н/Д";
+"AutoNightTheme.AutomaticSection" = "ПОРОГ ЯРКОСТИ";
+"AutoNightTheme.PreferredTheme" = "ПРЕДПОЧИТАЕМАЯ ТЕМА";
+"AuthSessions.Sessions" = "Сеансы";
+"AuthSessions.LoggedIn" = "Сайты";
+"AuthSessions.LogOutApplications" = "Отключить все сайты";
+"AuthSessions.LogOutApplicationsHelp" = "Вы можете входить на сайты, которые поддерживают вход через Telegram.";
+"AuthSessions.LoggedInWithTelegram" = "ПОДКЛЮЧЁННЫЕ САЙТЫ";
+"AuthSessions.LogOut" = "Отключить";
+"AuthSessions.Message" = "Вы разрешили этому боту писать вам при входе на %@.";
+"Conversation.ContextMenuReport" = "Пожаловаться";
+"Stickers.Search" = "Поиск стикеров";
+"Stickers.NoStickersFound" = "Стикеры не найдены";
+"Camera.Discard" = "Отменить всё";
+"Stickers.SuggestStickers" = "Предлагать стикеры по эмодзи";
+"Stickers.SuggestAll" = "Все наборы";
+"Stickers.SuggestAdded" = "Мои наборы";
+"Stickers.SuggestNone" = "Нет";
+"Settings.Proxy" = "Прокси";
+"Settings.ProxyDisabled" = "Выключен";
+"Settings.ProxyConnecting" = "Подключение...";
+"Settings.ProxyConnected" = "Подключено";
+"SocksProxySetup.UseProxy" = "Использовать прокси";
+"SocksProxySetup.SavedProxies" = "СОХРАНЁННЫЕ ПРОКСИ";
+"SocksProxySetup.AddProxy" = "Добавить прокси";
+"SocksProxySetup.SaveProxy" = "Сохранить прокси";
+"SocksProxySetup.ConnectAndSave" = "Подключить прокси";
+"SocksProxySetup.AddProxyTitle" = "Добавить прокси";
+"SocksProxySetup.ProxyDetailsTitle" = "Данные прокси";
+"SocksProxySetup.ProxyStatusChecking" = "проверка...";
+"SocksProxySetup.ProxyStatusPing" = "%@ мс";
+"SocksProxySetup.ProxyStatusUnavailable" = "недоступен";
+"SocksProxySetup.ProxyStatusConnecting" = "подключение";
+"SocksProxySetup.ProxyStatusConnected" = "подключён";
+"SocksProxySetup.ProxyType" = "ТИП";
+"SocksProxySetup.ProxySocks5" = "SOCKS5";
+"SocksProxySetup.ProxyTelegram" = "MTProto";
+"SocksProxySetup.HostnamePlaceholder" = "Сервер";
+"SocksProxySetup.PortPlaceholder" = "Порт";
+"SocksProxySetup.UsernamePlaceholder" = "Имя пользователя";
+"SocksProxySetup.PasswordPlaceholder" = "Пароль";
+"SocksProxySetup.Secret" = "Секрет";
+"SocksProxySetup.SecretPlaceholder" = "Секрет";
+"SocksProxySetup.RequiredCredentials" = "ДАННЫЕ ДЛЯ ВХОДА";
+"SocksProxySetup.Connecting" = "Подключение...";
+"SocksProxySetup.FailedToConnect" = "Не удалось подключиться";
+"SocksProxySetup.ShareProxyList" = "Поделиться списком прокси";
+"Privacy.SecretChatsTitle" = "СЕКРЕТНЫЕ ЧАТЫ";
+"Privacy.SecretChatsLinkPreviews" = "Предпросмотр ссылок";
+"Privacy.ContactsTitle" = "КОНТАКТЫ";
+"Privacy.ContactsSync" = "Синхронизация контактов";
+"Privacy.ContactsReset" = "Удалить синхронизированные контакты";
+"Privacy.PaymentsClearInfoDoneHelp" = "Платёжные и адресные данные удалены.";
+"Login.TermsOfServiceDecline" = "Отклонить";
+"Login.TermsOfServiceAgree" = "Принять и продолжить";
+"UserInfo.BotPrivacy" = "Политика конфиденциальности";
+"PrivacyPolicy.Decline" = "Отклонить";
+"PrivacyPolicy.Accept" = "Принять и продолжить";
+"PrivacyPolicy.AgeVerificationTitle" = "Проверка возраста";
+"PrivacyPolicy.AgeVerificationAgree" = "Согласен";
+"PrivacyPolicy.DeclineTitle" = "Отклонить";
+"PrivacyPolicy.DeclineDeleteNow" = "Удалить сейчас";
+"Settings.Passport" = "Telegram Passport";
+"Passport.Title" = "Паспорт";
+"Passport.InfoTitle" = "Что такое Telegram Passport?";
+"Passport.InfoLearnMore" = "Подробнее";
+"Passport.PassportInformation" = "ДАННЫЕ ПАСПОРТА";
+"Passport.RequestedInformation" = "ЗАПРОШЕННЫЕ ДАННЫЕ";
+"Passport.FieldIdentity" = "Документ, удостоверяющий личность";
+"Passport.FieldAddress" = "Адрес проживания";
+"Passport.FieldPhone" = "Номер телефона";
+"Passport.FieldEmail" = "Адрес эл. почты";
+"Passport.Authorize" = "Авторизовать";
+"Passport.DeletePassport" = "Удалить Telegram Passport";
+"Passport.PasswordPlaceholder" = "Введите пароль";
+"Passport.ForgottenPassword" = "Забыли пароль";
+"Passport.PasswordCreate" = "Создать пароль";
+"Passport.PasswordNext" = "Далее";
+"Passport.DeleteAddress" = "Удалить адрес";
+"Passport.DeleteDocument" = "Удалить документ";
+"Passport.Scans" = "СКАНЫ";
+"Passport.Scans.Upload" = "Загрузить скан";
+"Passport.Scans.UploadNew" = "Загрузить дополнительный скан";
+"Passport.Scans.ScanIndex" = "Скан %@";
+"Passport.Identity.TypePassport" = "Паспорт";
+"Passport.Identity.TypeIdentityCard" = "Удостоверение личности";
+"Passport.Identity.TypeDriversLicense" = "Водительское удостоверение";
+"Passport.Identity.Name" = "Имя";
+"Passport.Identity.NamePlaceholder" = "Имя";
+"Passport.Identity.MiddleName" = "Отчество";
+"Passport.Identity.MiddleNamePlaceholder" = "Отчество";
+"Passport.Identity.Surname" = "Фамилия";
+"Passport.Identity.SurnamePlaceholder" = "Фамилия";
+"Passport.Identity.DateOfBirth" = "Дата рождения";
+"Passport.Identity.DateOfBirthPlaceholder" = "Дата рождения";
+"Passport.Identity.Gender" = "Пол";
+"Passport.Identity.GenderPlaceholder" = "Пол";
+"Passport.Identity.GenderMale" = "Мужской";
+"Passport.Identity.GenderFemale" = "Женский";
+"Passport.Identity.Country" = "Гражданство";
+"Passport.Identity.CountryPlaceholder" = "Гражданство";
+"Passport.Identity.ResidenceCountry" = "Страна проживания";
+"Passport.Identity.ResidenceCountryPlaceholder" = "Страна проживания";
+"Passport.Identity.DocumentNumber" = "Номер документа";
+"Passport.Identity.DocumentNumberPlaceholder" = "Номер документа";
+"Passport.Identity.IssueDate" = "Дата выдачи";
+"Passport.Identity.IssueDatePlaceholder" = "Дата выдачи";
+"Passport.Identity.ExpiryDate" = "Срок действия";
+"Passport.Identity.ExpiryDatePlaceholder" = "Срок действия";
+"Passport.Identity.ExpiryDateNone" = "Нет";
+"Settings.ClearChatCache" = "Очистить кэш чатов";
+"Conversation.Rekey" = "Обновить ключ";

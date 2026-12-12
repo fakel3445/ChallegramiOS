@@ -4,6 +4,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGIconSwitchView.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGSwitchCollectionItemView ()
@@ -25,7 +27,8 @@
     {   
         _titleLabel = [[UILabel alloc] init];
         _titleLabel.backgroundColor = [UIColor clearColor];
-        _titleLabel.font = TGSystemFontOfSize(17);
+        // TGSwitchItemCell: bold 17pt caption.
+        _titleLabel.font = self.ios6Style ? TGBoldSystemFontOfSize(17) : TGSystemFontOfSize(17);
         _titleLabel.textAlignment = NSTextAlignmentLeft;
         [self addSubview:_titleLabel];
         
@@ -45,7 +48,7 @@
 {
     [super setPresentation:presentation];
     
-    _titleLabel.textColor = presentation.pallete.collectionMenuTextColor;
+    _titleLabel.textColor = self.ios6Style ? TGIOS6ThemeGroupedCellTextColor() : presentation.pallete.collectionMenuTextColor;
     if ([_switchView isKindOfClass:[UISwitch class]] && [_switchView respondsToSelector:@selector(setOnTintColor:)])
     {
         _switchView.onTintColor = presentation.pallete.collectionMenuSwitchColor;

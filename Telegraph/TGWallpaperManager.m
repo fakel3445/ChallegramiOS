@@ -7,6 +7,7 @@
 #import "../submodules/LegacyComponents/LegacyComponents/TGWallpaperInfo.h"
 #import "../submodules/LegacyComponents/LegacyComponents/TGColorWallpaperInfo.h"
 #import "../submodules/LegacyComponents/LegacyComponents/TGBuiltinWallpaperInfo.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGColorWallpaperInfo.h"
 
 #import "TGAppDelegate.h"
 
@@ -56,6 +57,18 @@
     return [wallpapersPath stringByAppendingPathComponent:[NSString stringWithFormat:@"_currentWallpaper%@.jpg", [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone ? @"" : @"-pad"]];
 }
 
+/*
+ * Wallpaper used when nothing has been chosen yet.
+ *
+ * A plain white surface, so a fresh install opens on a light background that
+ * matches the default light colour theme. The built-in photo wallpapers are
+ * still offered in Appearance.
+ */
+static TGWallpaperInfo *TGWallpaperManagerDefaultWallpaperInfo(void)
+{
+    return [[TGColorWallpaperInfo alloc] initWithColor:0xffffff];
+}
+
 - (NSString *)_currentWallpaperInfoKey
 {
     return @"_currentWallpaperInfo";
@@ -88,7 +101,7 @@
                 if ([_wallpaperInfo isKindOfClass:[TGBuiltinWallpaperInfo class]] && ((TGBuiltinWallpaperInfo *)_wallpaperInfo).isDefault && ((TGBuiltinWallpaperInfo *)_wallpaperInfo).version < TGBuilitinWallpaperCurrentVersion)
                     [self setCurrentWallpaperWithInfo:[self builtinWallpaperList][0] force:true];
                 else if (_wallpaperInfo == nil)
-                    [self setCurrentWallpaperWithInfo:[self builtinWallpaperList][0]];
+                    [self setCurrentWallpaperWithInfo:TGWallpaperManagerDefaultWallpaperInfo()];
             }
             else
             {
@@ -96,7 +109,7 @@
                 _wallpaperInfo = wallpaperInfo;
                 
                 if (_wallpaperInfo == nil)
-                    [self setCurrentWallpaperWithInfo:[self builtinWallpaperList][0]];
+                    [self setCurrentWallpaperWithInfo:TGWallpaperManagerDefaultWallpaperInfo()];
                 
                 _wallpaperImage = [wallpaperInfo image];
             }

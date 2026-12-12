@@ -28,6 +28,8 @@
 
 #import "TGTelegramNetworking.h"
 
+#import "TGPresentation.h"
+
 #define FILE_CHUNK_SIZE (16 * 1024)
 
 @interface TGTimelineUploadPhotoRequestBuilder ()
@@ -100,7 +102,7 @@
     {
         UIImage *originalImage = [[UIImage alloc] initWithData:imageData];
         
-        TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:64x64"];
+        TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:64x64")];
         UIImage *toImage = filter(originalImage);
         
         dispatch_async(dispatch_get_main_queue(), ^
@@ -120,7 +122,7 @@
     if (_currentLoginBigPhoto == nil)
     {
         UIImage *image = [[UIImage alloc] initWithData:_fileData];
-        TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:@"circle:110x110"];
+        TGImageProcessor filter = [TGRemoteImageView imageProcessorForName:(@"circle:110x110")];
         _currentLoginBigPhoto = filter(image);
     }
     

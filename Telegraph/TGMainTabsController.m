@@ -10,16 +10,11 @@
 #import "TGDebugController.h"
 
 #import "TGPresentation.h"
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
 
 static UIImage *TGMainTabsClassicIOS6Image(NSString *name)
 {
-    CGFloat scale = [UIScreen mainScreen].scale;
-    NSString *resourceName = scale > 1.5f ? [name stringByAppendingString:@"@2x"] : name;
-    NSString *path = [[NSBundle mainBundle] pathForResource:resourceName ofType:@"png" inDirectory:@"ClassicIOS6"];
-    UIImage *image = path.length == 0 ? nil : [UIImage imageWithContentsOfFile:path];
-    if (image != nil && scale > 1.5f && image.CGImage != NULL)
-        image = [UIImage imageWithCGImage:image.CGImage scale:2.0f orientation:UIImageOrientationUp];
-    return image;
+    return TGIOS6ThemeImageNamed(name);
 }
 
 static UIImage *TGMainTabsClassicIOS6ResizableImage(NSString *name)

@@ -212,8 +212,18 @@
 {
     [super layoutSubviews];
     
+    /*
+     * The preview is a full-width chat mock-up, not a grouped row: it draws its
+     * own wallpaper and message bubbles edge to edge. The base class widens
+     * -safeAreaInset by the iOS 6 block margin so ordinary rows sit inside the
+     * rounded artwork, and honouring that here shifted the preview inwards while
+     * its content was still laid out for the full width, so the bubbles ran past
+     * the visible area. The raw inset is used instead.
+     */
+    UIEdgeInsets inset = self.rawSafeAreaInset;
+    
     _backgroundView.frame = self.bounds;
-    _collectionView.frame = CGRectMake(self.safeAreaInset.left, 0.0f, self.frame.size.width - self.safeAreaInset.left - self.safeAreaInset.right, self.frame.size.height);
+    _collectionView.frame = CGRectMake(inset.left, 0.0f, self.frame.size.width - inset.left - inset.right, self.frame.size.height);
 }
 
 @end

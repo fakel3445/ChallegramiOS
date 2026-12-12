@@ -8,6 +8,7 @@
 #import "TGLetteredAvatarView.h"
 
 #import "TGImageView.h"
+#import "TGIOS6Theme.h"
 #import <QuartzCore/QuartzCore.h>
 
 static void setViewFrame(UIView *view, CGRect frame)
@@ -226,7 +227,7 @@ static void setViewFrame(UIView *view, CGRect frame)
     {
         _avatarView.fadeTransitionDuration = 0.3;
         if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-            [_avatarView loadImage:avatarUrl filter:@"circle:32x32" placeholder:placeholder];
+            [_avatarView loadImage:avatarUrl filter:(@"circle:32x32") placeholder:placeholder];
     }
     else
     {

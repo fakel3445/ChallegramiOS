@@ -35,6 +35,17 @@
 
 + (SSignal *)preloadedStickerPreviews:(NSDictionary *)dictionary count:(NSUInteger)count;
 
+/*
+ * Downloads the full artwork of every installed sticker so the whole set is
+ * available offline, instead of each sticker being fetched the first time it
+ * scrolls into view.
+ *
+ * Files are written to the same files/<documentId>/<fileName> layout the sticker
+ * image data source reads, so a preloaded sticker renders immediately. Progress
+ * is reported on the main thread; already-cached stickers are skipped.
+ */
++ (void)preloadAllStickerDocumentsWithProgress:(void (^)(NSUInteger done, NSUInteger total))progress completion:(void (^)(void))completion;
+
 + (void)markFeaturedStickersAsRead;
 + (void)markFeaturedStickerPackAsRead:(NSArray *)packIds;
 

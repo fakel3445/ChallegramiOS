@@ -10,6 +10,8 @@
 
 #import "TGModernLetteredAvatarView.h"
 
+#import "TGPresentation.h"
+
 @interface TGModernLetteredAvatarViewModel ()
 {
     CGSize _size;
@@ -37,7 +39,7 @@
         _fontSize = 16.0f;
         _size = size;
         _placeholder = placeholder;
-        _filter = [[NSString alloc] initWithFormat:@"circle:%dx%d", (int)_size.width, (int)_size.height];
+        _filter = [[NSString alloc] initWithFormat:(@"circle:$1"), (int)_size.width, (int)_size.height];
     }
     return self;
 }

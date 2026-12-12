@@ -7,6 +7,7 @@
 
 #import "TGLetteredAvatarView.h"
 #import "TGLocationLiveElapsedView.h"
+#import "TGIOS6Theme.h"
 
 @interface TGLocationLiveSessionItemView ()
 {
@@ -63,7 +64,7 @@
         {
             _avatarView.fadeTransitionDuration = 0.3;
             if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-                [_avatarView loadImage:avatarUrl filter:@"circle:36x36" placeholder:placeholder];
+                [_avatarView loadImage:avatarUrl filter:(@"circle:36x36") placeholder:placeholder];
         }
         else
         {

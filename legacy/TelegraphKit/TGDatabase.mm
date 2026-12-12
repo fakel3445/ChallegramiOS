@@ -2,6 +2,8 @@
 
 #import "../../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../../OnegramRuntime/OGRuntime.h"
+
 #import "FMDatabase.h"
 
 #import "ATQueue.h"
@@ -10840,7 +10842,7 @@ typedef struct {
 
 - (void)_beginBackgroundIndexing
 {
-    [_backgroundFileIndexingQueue dispatch:^
+    OGRuntimeDispatch(OGRuntimePriorityMaintenance, ^
     {
         TGLog(@"[TGDatabase starting background media indexing]");
         
@@ -11283,7 +11285,7 @@ typedef struct {
         [self setCustomProperty:@"backgroundMediaIndexingCompleted" value:[NSData dataWithBytes:&one length:4]];
         
         [self processAndScheduleMediaCleanup];
-    }];
+    });
 }
 
 - (void)_enqueueFilesToDelete:(NSArray *)filesToDelete

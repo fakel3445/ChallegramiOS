@@ -2,6 +2,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGButtonCollectionItemView ()
@@ -25,8 +27,11 @@
     {
         _titleLabel = [[UILabel alloc] init];
         _titleLabel.backgroundColor = [UIColor clearColor];
-        _titleLabel.font = TGSystemFontOfSize(17);
+        // Legacy action rows are bold and invert while pressed.
+        _titleLabel.font = self.ios6Style ? TGBoldSystemFontOfSize(17) : TGSystemFontOfSize(17);
         _titleLabel.textAlignment = NSTextAlignmentLeft;
+        if (self.ios6Style)
+            _titleLabel.highlightedTextColor = [UIColor whiteColor];
         [self addSubview:_titleLabel];
     }
     return self;
@@ -37,7 +42,7 @@
     [super setPresentation:presentation];
     
     if (_customTitleColor == nil)
-        _titleLabel.textColor = self.presentation.pallete.collectionMenuAccentColor;
+        _titleLabel.textColor = self.ios6Style ? TGIOS6ThemeGroupedCellAccentColor() : self.presentation.pallete.collectionMenuAccentColor;
 }
 
 - (void)setTitle:(NSString *)title
@@ -50,7 +55,7 @@
 - (void)setTitleColor:(UIColor *)titleColor
 {
     _customTitleColor = titleColor;
-    _titleLabel.textColor = titleColor ?: self.presentation.pallete.collectionMenuAccentColor;
+    _titleLabel.textColor = titleColor ?: (self.ios6Style ? TGIOS6ThemeGroupedCellAccentColor() : self.presentation.pallete.collectionMenuAccentColor);
 }
 
 - (void)setTitleAlignment:(NSTextAlignment)alignment

@@ -96,7 +96,7 @@
     {
         _avatarView.fadeTransitionDuration = 0.3;
         if (![avatarUrl isEqualToString:_avatarView.currentUrl])
-            [_avatarView loadImage:avatarUrl filter:@"circle:70x70" placeholder:placeholder];
+            [_avatarView loadImage:avatarUrl filter:(@"circle:70x70") placeholder:placeholder];
     }
     else
     {

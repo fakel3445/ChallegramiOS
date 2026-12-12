@@ -369,7 +369,7 @@ NSString *const TGCallButtonIconRotationKey = @"iconRotation";
             [animation setFromValue:(id)[self.presentationLayer backColor]];
         
         if ([key isEqualToString:TGCallButtonStrokeColorKey])
-            [animation setFromValue:[self.presentationLayer strokeColor]];
+            [animation setFromValue:(id)[self.presentationLayer strokeColor]];
         
         if ([key isEqualToString:TGCallButtonIconRotationKey])
         {

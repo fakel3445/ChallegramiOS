@@ -119,12 +119,24 @@
 
 @end
 
-static bool TGIOS6ShouldRepairRoundVideoDocument(int32_t duration, CGSize dimensions, NSString *caption, bool hasStickers, NSString *mimeType)
+/*
+ * Recovers the "video note" flag when the server omits it.
+ *
+ * Deliberately narrow: a video note is square, short and silent-ish, and it is
+ * never delivered as a gif. Being liberal here turned ordinary square gifs and
+ * clips into round bubbles, so anything gif-like is rejected outright and the
+ * duration must be a plausible video-note length.
+ */
+static bool TGIOS6ShouldRepairRoundVideoDocument(int32_t duration, CGSize dimensions, NSString *caption, bool hasStickers, NSString *mimeType, NSString *fileName)
 {
     if (![mimeType hasPrefix:@"video/"] || hasStickers || caption.length != 0)
         return false;
     
-    if (duration < 0 || duration > 60)
+    NSString *lowerFileName = [fileName lowercaseString];
+    if ([mimeType isEqualToString:@"image/gif"] || [lowerFileName.pathExtension isEqualToString:@"gif"] || [lowerFileName isEqualToString:@"animation.mp4"])
+        return false;
+    
+    if (duration < 1 || duration > 60)
         return false;
     
     if (dimensions.width < 120.0f || dimensions.height < 120.0f)
@@ -135,20 +147,33 @@ static bool TGIOS6ShouldRepairRoundVideoDocument(int32_t duration, CGSize dimens
     return maxSide > FLT_EPSILON && diff / maxSide < 0.08f;
 }
 
-static bool TGIOS6ShouldTreatVideoDocumentAsGifLike(int32_t duration, CGSize dimensions, NSString *caption, bool hasStickers, NSString *mimeType, NSString *fileName)
+/*
+ * True when an mp4 document should be treated as an animation (a gif).
+ *
+ * Telegram converts gifs to silent mp4 and often delivers them as "file.mp4"
+ * with no TGDocumentAttributeAnimated, so the name and the attribute cannot be
+ * relied on. What separates a gif from a real video is that it is silent and
+ * short; the earlier size limits (512 KB, 640 px) rejected ordinary gifs and left
+ * them rendered as videos with a play button.
+ *
+ * `hasAudio` is the deciding signal: anything with an audio track is a video.
+ */
+static bool TGIOS6ShouldTreatVideoDocumentAsGifLike(int32_t duration, CGSize dimensions, NSString *caption, bool hasStickers, NSString *mimeType, NSString *fileName, bool hasAudio, int32_t size)
 {
     NSString *lowerFileName = [fileName lowercaseString];
     if ([mimeType isEqualToString:@"image/gif"] || [lowerFileName.pathExtension isEqualToString:@"gif"] || ([mimeType isEqualToString:@"video/mp4"] && [lowerFileName isEqualToString:@"animation.mp4"]))
         return true;
-    
-    if (![mimeType isEqualToString:@"video/mp4"] || hasStickers || caption.length != 0)
+
+    if (![mimeType isEqualToString:@"video/mp4"] || hasStickers || caption.length != 0 || hasAudio)
         return false;
-    
-    if (duration <= 0 || duration > 15)
-        return false;
-    
-    CGFloat maxSide = MAX(dimensions.width, dimensions.height);
-    return maxSide <= 640.0f;
+
+    // Silent and short: a gif in practice. Duration 0 means the server did not
+    // report one, which is itself typical of a converted gif.
+    if (duration >= 0 && duration <= 30)
+        return true;
+
+    // Fallback for a missing duration: small files are gifs, videos are not.
+    return duration <= 0 && size > 0 && size <= 4 * 1024 * 1024;
 }
 
 static bool TGIOS6ShouldTreatSmallMp4DocumentAsGifLike(TGDocumentMediaAttachment *documentAttachment, TGAudioMediaAttachment *audioMedia, bool isSticker)
@@ -298,7 +323,7 @@ static bool TGIOS6ShouldTreatSmallMp4DocumentAsGifLike(TGDocumentMediaAttachment
                         break;
                     }
                 }
-                if (!videoMedia.roundMessage && TGIOS6ShouldRepairRoundVideoDocument(videoMedia.duration, videoMedia.dimensions, videoMedia.caption, videoMedia.hasStickers, documentAttachment.mimeType))
+                if (!videoMedia.roundMessage && TGIOS6ShouldRepairRoundVideoDocument(videoMedia.duration, videoMedia.dimensions, videoMedia.caption, videoMedia.hasStickers, documentAttachment.mimeType, [documentAttachment safeFileName]))
                 {
                     videoMedia.roundMessage = true;
                     IOS6_NOOP_LOG(@"IOS6MEDIA roundRepair document cid=%lld mid=%d id=%lld duration=%d dims=%.0fx%.0f mime=%@", cid, mid, videoMedia.videoId, videoMedia.duration, videoMedia.dimensions.width, videoMedia.dimensions.height, documentAttachment.mimeType);
@@ -364,19 +389,19 @@ static bool TGIOS6ShouldTreatSmallMp4DocumentAsGifLike(TGDocumentMediaAttachment
         NSString *lowerSafeFileName = [safeFileName lowercaseString];
         bool isGifFile = [documentAttachment.mimeType isEqualToString:@"image/gif"] || [lowerSafeFileName.pathExtension isEqualToString:@"gif"];
         bool isSmallGifLikeMp4 = TGIOS6ShouldTreatSmallMp4DocumentAsGifLike(documentAttachment, audioMedia, isSticker);
-        bool isGifLikeMp4 = [documentAttachment.mimeType isEqualToString:@"video/mp4"] && (isSmallGifLikeMp4 || isAnimated || [lowerSafeFileName isEqualToString:@"animation.mp4"] || (videoMedia != nil && TGIOS6ShouldTreatVideoDocumentAsGifLike(videoMedia.duration, videoMedia.dimensions, nil, videoMedia.hasStickers, documentAttachment.mimeType, safeFileName)));
+        bool isGifLikeMp4 = [documentAttachment.mimeType isEqualToString:@"video/mp4"] && (isSmallGifLikeMp4 || isAnimated || [lowerSafeFileName isEqualToString:@"animation.mp4"] || (videoMedia != nil && TGIOS6ShouldTreatVideoDocumentAsGifLike(videoMedia.duration, videoMedia.dimensions, nil, videoMedia.hasStickers, documentAttachment.mimeType, safeFileName, audioMedia != nil, documentAttachment.size)));
         if (isGifFile)
         {
             isAnimated = true;
         }
         else if (videoMedia != nil && isGifLikeMp4)
         {
-            if (!videoMedia.roundMessage)
-            {
-                videoMedia.roundMessage = true;
-                IOS6_NOOP_LOG(@"IOS6MEDIA gifLikeRound document cid=%lld mid=%d id=%lld duration=%d dims=%.0fx%.0f mime=%@ file=%@", cid, mid, videoMedia.videoId, videoMedia.duration, videoMedia.dimensions.width, videoMedia.dimensions.height, documentAttachment.mimeType, safeFileName);
-            }
-            isAnimated = false;
+            // A gif-like mp4 is an animation, not a video note: keep it as an
+            // animated document so it is laid out at its own aspect ratio
+            // instead of being cropped into a round video bubble.
+            videoMedia.roundMessage = false;
+            isAnimated = true;
+            IOS6_NOOP_LOG(@"IOS6MEDIA gifLikeAnimated document cid=%lld mid=%d id=%lld duration=%d dims=%.0fx%.0f mime=%@ file=%@", cid, mid, videoMedia.videoId, videoMedia.duration, videoMedia.dimensions.width, videoMedia.dimensions.height, documentAttachment.mimeType, safeFileName);
         }
         
         if (videoTTLSeconds > 0 && videoTTLSeconds <= 60) {
@@ -639,7 +664,18 @@ static bool TGIOS6ShouldTreatSmallMp4DocumentAsGifLike(TGDocumentMediaAttachment
                     }
                 }
                 
-                if (modernMessage.reply_to_msg_id != 0)
+                int32_t ios6ForumTopicId = modernMessage.reply_to_top_id;
+                if (ios6ForumTopicId == 0 && modernMessage.forum_topic)
+                    ios6ForumTopicId = modernMessage.reply_to_msg_id;
+                if (ios6ForumTopicId != 0)
+                {
+                    NSMutableDictionary *forumProperties = self.contentProperties != nil ? [self.contentProperties mutableCopy] : [[NSMutableDictionary alloc] init];
+                    forumProperties[@"ios6ForumTopicId"] = [[TGMessageForumTopicContentProperty alloc] initWithTopicId:ios6ForumTopicId];
+                    self.contentProperties = forumProperties;
+                }
+
+                bool ios6ForumRootReply = ios6ForumTopicId != 0 && modernMessage.reply_to_msg_id == ios6ForumTopicId;
+                if (modernMessage.reply_to_msg_id != 0 && !ios6ForumRootReply)
                 {
                     TGMessage *replyMessage = [TGDatabaseInstance() loadMessageWithMid:modernMessage.reply_to_msg_id peerId:self.cid];
 

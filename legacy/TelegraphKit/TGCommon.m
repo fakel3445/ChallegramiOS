@@ -1,4 +1,4 @@
-#define TGCOMMON_IMPLEMENTATION 1
+﻿#define TGCOMMON_IMPLEMENTATION 1
 #import "TGCommon.h"
 
 #import "../../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
@@ -57,6 +57,42 @@ int deviceMemorySize()
         memorySize = (int)(nmem / (1024 * 1024));
     }
     return memorySize;
+}
+
+TGPerformanceClass devicePerformanceClass()
+{
+    static TGPerformanceClass performanceClass = (TGPerformanceClass)-1;
+    if ((int)performanceClass < 0)
+    {
+        int cores = cpuCoreCount();
+        int memorySize = deviceMemorySize();
+        if (cores <= 1 || memorySize <= 512)
+            performanceClass = TGPerformanceClassConstrained;
+        else if (memorySize <= 1024)
+            performanceClass = TGPerformanceClassBalanced;
+        else if (memorySize <= 2048 || cores <= 2)
+            performanceClass = TGPerformanceClassFast;
+        else
+            performanceClass = TGPerformanceClassHigh;
+    }
+    return performanceClass;
+}
+
+int performanceBackgroundWorkerCount()
+{
+    int cores = MAX(cpuCoreCount(), 1);
+    switch (devicePerformanceClass())
+    {
+        case TGPerformanceClassConstrained:
+            return 1;
+        case TGPerformanceClassBalanced:
+            return MIN(2, cores);
+        case TGPerformanceClassFast:
+            return MIN(3, cores);
+        case TGPerformanceClassHigh:
+            return MIN(4, cores);
+    }
+    return 1;
 }
 
 bool TGObjectCompare(id obj1, id obj2)

@@ -565,7 +565,11 @@ typedef void (^NSURLSessionDataTaskCompletionHandler)(NSData *data, NSURLRespons
 #define TG_LEGACY_CTFONT_FROM_UIFONT
 static inline CTFontRef TGIos6CreateCTFontFromUIFont(UIFont *font)
 {
+#if __has_feature(objc_arc)
     return CTFontCreateWithName((__bridge CFStringRef)font.fontName, font.pointSize, NULL);
+#else
+    return CTFontCreateWithName((CFStringRef)font.fontName, font.pointSize, NULL);
+#endif
 }
 #endif
 

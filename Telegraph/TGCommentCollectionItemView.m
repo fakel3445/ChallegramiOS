@@ -2,6 +2,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGCommentCollectionItemView ()
@@ -24,6 +26,15 @@
         _label = [[UILabel alloc] init];
         _label.backgroundColor = [UIColor clearColor];
         _label.numberOfLines = 0;
+        
+        // Section footers are embossed the same way the headers are in the iOS 6
+        // grouped chrome.
+        if (self.ios6Style)
+        {
+            _label.shadowColor = TGIOS6ThemeGroupedFooterShadowColor();
+            _label.shadowOffset = TGIOS6ThemeGroupedCaptionShadowOffset();
+        }
+        
         [self addSubview:_label];
         
         [_label addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapGesture:)]];
@@ -35,10 +46,12 @@
 {
     [super setPresentation:presentation];
     
-    if (_customTextColor == nil)
-        _label.textColor = presentation.pallete.collectionMenuCommentColor;
+    UIColor *defaultColor = self.ios6Style ? TGIOS6ThemeGroupedFooterTextColor() : presentation.pallete.collectionMenuCommentColor;
     
-    _activityIndicator.color = presentation.pallete.collectionMenuCommentColor;
+    if (_customTextColor == nil)
+        _label.textColor = defaultColor;
+    
+    _activityIndicator.color = defaultColor;
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event

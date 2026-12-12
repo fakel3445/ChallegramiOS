@@ -199,6 +199,131 @@ typedef enum {
 
 @end
 
+/*
+ * Marketing identifier of the hardware, e.g. "iPhone5,2".
+ *
+ * Read from the kernel rather than hardcoded: this string is what the user sees
+ * in the list of active sessions, so a fixed value shows a device they do not own.
+ * On the simulator the kernel reports the host, so the simulated model is used.
+ */
+static NSString *MTApiEnvironmentDeviceModel(void)
+{
+#if TARGET_OS_IPHONE
+#if TARGET_IPHONE_SIMULATOR
+    NSString *simulatorModel = [[[NSProcessInfo processInfo] environment] objectForKey:@"SIMULATOR_MODEL_IDENTIFIER"];
+    if (simulatorModel.length != 0)
+        return simulatorModel;
+#endif
+
+    size_t size = 0;
+    if (sysctlbyname("hw.machine", NULL, &size, NULL, 0) != 0 || size == 0)
+        return [[UIDevice currentDevice] model];
+
+    char *machine = malloc(size);
+    if (machine == NULL)
+        return [[UIDevice currentDevice] model];
+
+    NSString *result = nil;
+    if (sysctlbyname("hw.machine", machine, &size, NULL, 0) == 0)
+        result = [NSString stringWithCString:machine encoding:NSUTF8StringEncoding];
+    free(machine);
+
+    return result.length != 0 ? result : [[UIDevice currentDevice] model];
+#else
+    return @"Mac";
+#endif
+}
+
+/*
+ * Human readable hardware name, e.g. "iPhone 4" for "iPhone3,1".
+ *
+ * This is the string shown in the list of active sessions, both here and on
+ * every other Telegram client, so the raw kernel identifier would read as
+ * "iPhone 3,1" to the user - a device that does not exist. Unknown hardware
+ * falls back to the identifier rather than to a made-up name.
+ *
+ * Kept as an explicit table instead of reusing -platformString: that mapping is
+ * prefix based, so it reports every iPhone5,x as "iPhone 5" and every iPhone6,x
+ * as "iPhone 5S", and it answers "Unknown iPhone" for anything newer, which is
+ * less useful than the identifier itself.
+ */
+static NSString *MTApiEnvironmentDeviceMarketingName(NSString *machine)
+{
+    if (machine.length == 0)
+        return machine;
+
+    static NSDictionary *names = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        names = @{
+            @"iPhone1,1": @"iPhone",
+            @"iPhone1,2": @"iPhone 3G",
+            @"iPhone2,1": @"iPhone 3GS",
+            @"iPhone3,1": @"iPhone 4", @"iPhone3,2": @"iPhone 4", @"iPhone3,3": @"iPhone 4",
+            @"iPhone4,1": @"iPhone 4S",
+            @"iPhone5,1": @"iPhone 5", @"iPhone5,2": @"iPhone 5",
+            @"iPhone5,3": @"iPhone 5c", @"iPhone5,4": @"iPhone 5c",
+            @"iPhone6,1": @"iPhone 5s", @"iPhone6,2": @"iPhone 5s",
+            @"iPhone7,2": @"iPhone 6", @"iPhone7,1": @"iPhone 6 Plus",
+            @"iPhone8,1": @"iPhone 6s", @"iPhone8,2": @"iPhone 6s Plus",
+            @"iPhone8,4": @"iPhone SE",
+            @"iPhone9,1": @"iPhone 7", @"iPhone9,3": @"iPhone 7",
+            @"iPhone9,2": @"iPhone 7 Plus", @"iPhone9,4": @"iPhone 7 Plus",
+            @"iPhone10,1": @"iPhone 8", @"iPhone10,4": @"iPhone 8",
+            @"iPhone10,2": @"iPhone 8 Plus", @"iPhone10,5": @"iPhone 8 Plus",
+            @"iPhone10,3": @"iPhone X", @"iPhone10,6": @"iPhone X",
+
+            @"iPod1,1": @"iPod touch",
+            @"iPod2,1": @"iPod touch 2",
+            @"iPod3,1": @"iPod touch 3",
+            @"iPod4,1": @"iPod touch 4",
+            @"iPod5,1": @"iPod touch 5",
+            @"iPod7,1": @"iPod touch 6",
+
+            @"iPad1,1": @"iPad",
+            @"iPad2,1": @"iPad 2", @"iPad2,2": @"iPad 2", @"iPad2,3": @"iPad 2", @"iPad2,4": @"iPad 2",
+            @"iPad2,5": @"iPad mini", @"iPad2,6": @"iPad mini", @"iPad2,7": @"iPad mini",
+            @"iPad3,1": @"iPad 3", @"iPad3,2": @"iPad 3", @"iPad3,3": @"iPad 3",
+            @"iPad3,4": @"iPad 4", @"iPad3,5": @"iPad 4", @"iPad3,6": @"iPad 4",
+            @"iPad4,1": @"iPad Air", @"iPad4,2": @"iPad Air", @"iPad4,3": @"iPad Air",
+            @"iPad4,4": @"iPad mini 2", @"iPad4,5": @"iPad mini 2", @"iPad4,6": @"iPad mini 2",
+            @"iPad4,7": @"iPad mini 3", @"iPad4,8": @"iPad mini 3", @"iPad4,9": @"iPad mini 3",
+            @"iPad5,1": @"iPad mini 4", @"iPad5,2": @"iPad mini 4",
+            @"iPad5,3": @"iPad Air 2", @"iPad5,4": @"iPad Air 2"
+        };
+    });
+
+    NSString *name = names[machine];
+    return name.length != 0 ? name : machine;
+}
+
+/*
+ * App version as shown in the session list: "<name> <short version> (<build>)".
+ *
+ * Taken from the bundle so it cannot drift from what was actually built.
+ */
+static NSString *MTApiEnvironmentAppVersion(void)
+{
+    NSDictionary *info = [[NSBundle mainBundle] infoDictionary];
+
+    NSString *name = info[@"CFBundleDisplayName"];
+    if (name.length == 0)
+        name = info[@"CFBundleName"];
+    if (name.length == 0)
+        name = @"FlowGram";
+
+    NSString *shortVersion = info[@"CFBundleShortVersionString"];
+    if (shortVersion.length == 0)
+        shortVersion = @"1.3";
+
+    NSString *build = info[@"CFBundleVersion"];
+
+    if (build.length == 0)
+        return [[NSString alloc] initWithFormat:@"%@ %@", name, shortVersion];
+
+    return [[NSString alloc] initWithFormat:@"%@ %@ (%@)", name, shortVersion, build];
+}
 @implementation MTApiEnvironment
 
 - (instancetype)init
@@ -206,9 +331,9 @@ typedef enum {
     self = [super init];
     if (self != nil)
     {
-        _deviceModel = @"iPhone15,3";
+        _deviceModel = MTApiEnvironmentDeviceMarketingName(MTApiEnvironmentDeviceModel());
 #if TARGET_OS_IPHONE
-        _systemVersion = @"18.5";
+        _systemVersion = [[UIDevice currentDevice] systemVersion];
 #else
         NSProcessInfo *pInfo = [NSProcessInfo processInfo];
         _systemVersion = [[[pInfo operatingSystemVersionString] componentsSeparatedByString:@" "] objectAtIndex:1];
@@ -228,7 +353,7 @@ NSString *suffix = @"";
         suffix = @" STABLE";
 #endif
 #endif
-        NSString *versionString = [[NSString alloc] initWithFormat:@"11.14.0 (29642)%@", suffix];
+        NSString *versionString = [MTApiEnvironmentAppVersion() stringByAppendingString:suffix];
         _appVersion = versionString;
         
         _systemLangCode = [[NSLocale preferredLanguages] objectAtIndex:0];

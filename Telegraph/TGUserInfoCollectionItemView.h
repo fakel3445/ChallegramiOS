@@ -38,6 +38,14 @@
 - (void)setPhoneNumber:(NSString *)phoneNumber;
 - (void)setUsername:(NSString *)username;
 
+/*
+ * Username used to look up a custom badge.
+ *
+ * Separate from -setUsername:, which also creates the visible username label:
+ * the badge subject has to be known even on screens that do not show it.
+ */
+- (void)setBadgeUsername:(NSString *)badgeUsername;
+
 - (void)setAvatarHidden:(bool)hidden animated:(bool)animated;
 - (id)avatarView;
 - (void)makeNameFieldFirstResponder;

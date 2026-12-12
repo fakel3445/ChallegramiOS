@@ -44,6 +44,11 @@ typedef enum {
 
 @end
 
+/*
+ * True for a sticker payload this build cannot render at all. .tgs (Lottie)
+ * stickers play through TGAnimatedStickerViewModel, so only WebM video stickers
+ * are excluded here. See TGStickersSignals for the same rule.
+ */
 static bool TGIOS6RecentStickerDocumentIsAnimated(TGDocumentMediaAttachment *document)
 {
     if (![document isKindOfClass:[TGDocumentMediaAttachment class]])
@@ -51,7 +56,7 @@ static bool TGIOS6RecentStickerDocumentIsAnimated(TGDocumentMediaAttachment *doc
     
     NSString *mimeType = [document.mimeType lowercaseString];
     NSString *extension = [[document.fileName pathExtension] lowercaseString];
-    return [mimeType isEqualToString:@"application/x-tgsticker"] || [mimeType isEqualToString:@"video/webm"] || [extension isEqualToString:@"tgs"] || [extension isEqualToString:@"webm"];
+    return [mimeType isEqualToString:@"video/webm"] || [extension isEqualToString:@"webm"];
 }
 
 static NSArray *TGIOS6RecentStaticStickerDocuments(NSArray *documents)

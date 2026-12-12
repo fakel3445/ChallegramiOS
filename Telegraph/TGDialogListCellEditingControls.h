@@ -41,6 +41,7 @@ typedef enum {
 - (void)setExpanded:(bool)expanded animated:(bool)animated;
 - (bool)isExpanded;
 - (void)setExpandable:(bool)expandable;
+- (void)setSwipeGesturesEnabled:(bool)enabled;
 - (void)setLabelOnly:(bool)labelOnly;
 - (void)setSmallLabels:(bool)smallLabels;
 - (void)setOffsetLabels:(bool)offsetLabels;

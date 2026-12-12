@@ -6,6 +6,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGLetteredAvatarView.h"
 
+#import "TGPresentation.h"
+
 @interface TGNotificationContactPreviewView ()
 {
     UIView *_wrapperView;
@@ -84,7 +86,7 @@
         
         if (user.photoUrlSmall != nil)
         {
-            [_avatarView loadImage:user.photoFullUrlSmall filter:@"circle:44x44" placeholder:placeholder];
+            [_avatarView loadImage:user.photoFullUrlSmall filter:(@"circle:44x44") placeholder:placeholder];
         }
         else
         {

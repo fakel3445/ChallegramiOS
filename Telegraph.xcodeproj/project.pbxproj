@@ -15,6 +15,12 @@
 		09034EC01EE1725B006997DB /* ModernContactListInviteIcon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 09034EBC1EE1725B006997DB /* ModernContactListInviteIcon@2x.png */; };
 		09034EC11EE1725B006997DB /* ModernContactListInviteIcon@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 09034EBD1EE1725B006997DB /* ModernContactListInviteIcon@3x.png */; };
 		09034ECD1EE190BD006997DB /* SFCompactRounded-Semibold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 09034ECC1EE190BD006997DB /* SFCompactRounded-Semibold.otf */; };
+		A12609080000000000000102 /* NotoSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000101 /* NotoSans-Regular.ttf */; };
+		A12609080000000000000104 /* NotoSansMath-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000103 /* NotoSansMath-Regular.ttf */; };
+		A12609080000000000000106 /* NotoSansSymbols2-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000105 /* NotoSansSymbols2-Regular.ttf */; };
+A12609080000000000000108 /* FlowEmoji.pack in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000107 /* FlowEmoji.pack */; };
+A12609080000000000000110 /* FlowEmojiIndex.plist in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000109 /* FlowEmojiIndex.plist */; };
+A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A12609080000000000000003 /* FlowEmoji-OFL.txt */; };
 		09053D7020A5CB810029652D /* ocr_nn.bin in Resources */ = {isa = PBXBuildFile; fileRef = 09053D6F20A5CB810029652D /* ocr_nn.bin */; };
 		090671AE1F62E30200CCF2F5 /* TGLocationMessageViewModel.h in Headers */ = {isa = PBXBuildFile; fileRef = 090671AC1F62E30200CCF2F5 /* TGLocationMessageViewModel.h */; };
 		090671AF1F62E30200CCF2F5 /* TGLocationMessageViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 090671AD1F62E30200CCF2F5 /* TGLocationMessageViewModel.m */; };
@@ -1829,6 +1835,21 @@
 		93F5D960162A36CC00E38E48 /* TGSendInvitesActor.m in Sources */ = {isa = PBXBuildFile; fileRef = 93F5D95F162A36CC00E38E48 /* TGSendInvitesActor.m */; };
 		93F6940616932F8700691086 /* TGBlockListRequestActor.mm in Sources */ = {isa = PBXBuildFile; fileRef = 93F6940516932F8700691086 /* TGBlockListRequestActor.mm */; };
 		C0D6A0012026072000000001 /* ClassicIOS6 in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000002 /* ClassicIOS6 */; };
+		C0D6A0012026072000000003 /* RedGram6Theme in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000004 /* RedGram6Theme */; };
+		C0D6A0012026072000000005 /* MonoChromeTheme in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000006 /* MonoChromeTheme */; };
+		C0D6A0012026072000000007 /* BlueBlackTheme in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000008 /* BlueBlackTheme */; };
+		C0D6A0012026072000000101 /* DayTheme in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000102 /* DayTheme */; };
+		C0D6A0012026072000000011 /* TGRedGramPresentationPallete.h in Headers */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000013 /* TGRedGramPresentationPallete.h */; };
+		C0D6A0012026072000000012 /* TGRedGramPresentationPallete.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000014 /* TGRedGramPresentationPallete.m */; };
+		C0D6A0012026072000000021 /* TGUserBadgeManager.h in Headers */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000023 /* TGUserBadgeManager.h */; };
+		C0D6A0012026072000000022 /* TGUserBadgeManager.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000024 /* TGUserBadgeManager.m */; };
+		C0D6A0012026072000000201 /* qrcodegen.c in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000202 /* qrcodegen.c */; };
+		C0D6A0012026072000000203 /* TGIOS6QRLoginController.mm in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000204 /* TGIOS6QRLoginController.mm */; };
+		C0D6A0012026072000000205 /* TGClassicTourController.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000206 /* TGClassicTourController.m */; };
+		C0D6A0012026072000000031 /* TGDeletedMessageKeeper.h in Headers */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000033 /* TGDeletedMessageKeeper.h */; };
+		C0D6A0012026072000000032 /* TGDeletedMessageKeeper.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000034 /* TGDeletedMessageKeeper.m */; };
+		C0D6A0012026072000000062 /* TGFlowGramSettingsController.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000064 /* TGFlowGramSettingsController.m */; };
+		C0D6A0012026072000000071 /* ownerbadge.png in Resources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000072 /* ownerbadge.png */; };
 		D00040A515BCD2EA00AF9EBF /* TGMessage+Telegraph.m in Sources */ = {isa = PBXBuildFile; fileRef = D00040A415BCD2EA00AF9EBF /* TGMessage+Telegraph.m */; };
 		D00040AC15BCD53900AF9EBF /* TGImageInfo+Telegraph.mm in Sources */ = {isa = PBXBuildFile; fileRef = D00040AB15BCD53900AF9EBF /* TGImageInfo+Telegraph.mm */; };
 		D00040B815BCD73A00AF9EBF /* TGUser+Telegraph.m in Sources */ = {isa = PBXBuildFile; fileRef = D00040B715BCD73900AF9EBF /* TGUser+Telegraph.m */; };
@@ -3825,9 +3846,12 @@
 		D070ADBE1D3FE3AD0044F7D9 /* TGArchivedStickerPacksController.h in Headers */ = {isa = PBXBuildFile; fileRef = D070ADBC1D3FE3AD0044F7D9 /* TGArchivedStickerPacksController.h */; };
 		D070ADBF1D3FE3AD0044F7D9 /* TGArchivedStickerPacksController.m in Sources */ = {isa = PBXBuildFile; fileRef = D070ADBD1D3FE3AD0044F7D9 /* TGArchivedStickerPacksController.m */; };
 		D071476C1A14B5D900D7896A /* TGStickerMessageViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = D071476B1A14B5D900D7896A /* TGStickerMessageViewModel.m */; };
+		C0D6C0012026092400000004 /* OGRuntime.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6C0012026092400000002 /* OGRuntime.m */; };
 		D07147741A14B6E100D7896A /* TGStickerMesageImageView.m in Sources */ = {isa = PBXBuildFile; fileRef = D07147731A14B6E100D7896A /* TGStickerMesageImageView.m */; };
 		D07147771A14B6EF00D7896A /* TGStickerMessageImageViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = D07147761A14B6EF00D7896A /* TGStickerMessageImageViewModel.m */; };
 		D071477B1A14BCC600D7896A /* TGStickerImageDataSource.m in Sources */ = {isa = PBXBuildFile; fileRef = D071477A1A14BCC600D7896A /* TGStickerImageDataSource.m */; };
+		C0D6A0012026072000000045 /* TGAnimatedStickerView.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000044 /* TGAnimatedStickerView.m */; };
+		C0D6A0012026072000000055 /* TGAnimatedStickerViewModel.mm in Sources */ = {isa = PBXBuildFile; fileRef = C0D6A0012026072000000054 /* TGAnimatedStickerViewModel.mm */; };
 		D071477E1A14BFF300D7896A /* UIImage+WebP.m in Sources */ = {isa = PBXBuildFile; fileRef = D071477D1A14BFF300D7896A /* UIImage+WebP.m */; };
 		D07147811A14C37200D7896A /* WebP.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D07147611A14B37300D7896A /* WebP.framework */; };
 		D072C9C615E2D86C00A93A95 /* TGDialogListSearchActor.m in Sources */ = {isa = PBXBuildFile; fileRef = D072C9C515E2D86C00A93A95 /* TGDialogListSearchActor.m */; };
@@ -5076,6 +5100,12 @@
 		09034EBC1EE1725B006997DB /* ModernContactListInviteIcon@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "ModernContactListInviteIcon@2x.png"; path = "Resources/ModernContactListInviteIcon@2x.png"; sourceTree = "<group>"; };
 		09034EBD1EE1725B006997DB /* ModernContactListInviteIcon@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "ModernContactListInviteIcon@3x.png"; path = "Resources/ModernContactListInviteIcon@3x.png"; sourceTree = "<group>"; };
 		09034ECC1EE190BD006997DB /* SFCompactRounded-Semibold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "SFCompactRounded-Semibold.otf"; path = "Resources/SFCompactRounded-Semibold.otf"; sourceTree = "<group>"; };
+		A12609080000000000000101 /* NotoSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NotoSans-Regular.ttf"; path = "Resources/NotoSans-Regular.ttf"; sourceTree = "<group>"; };
+		A12609080000000000000103 /* NotoSansMath-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NotoSansMath-Regular.ttf"; path = "Resources/NotoSansMath-Regular.ttf"; sourceTree = "<group>"; };
+		A12609080000000000000105 /* NotoSansSymbols2-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NotoSansSymbols2-Regular.ttf"; path = "Resources/NotoSansSymbols2-Regular.ttf"; sourceTree = "<group>"; };
+		A12609080000000000000107 /* FlowEmoji.pack */ = {isa = PBXFileReference; lastKnownFileType = file; name = "FlowEmoji.pack"; path = "Resources/FlowEmoji.pack"; sourceTree = "<group>"; };
+		A12609080000000000000109 /* FlowEmojiIndex.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "FlowEmojiIndex.plist"; path = "Resources/FlowEmojiIndex.plist"; sourceTree = "<group>"; };
+		A12609080000000000000003 /* FlowEmoji-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "FlowEmoji-OFL.txt"; path = "Resources/FlowEmoji-OFL.txt"; sourceTree = "<group>"; };
 		09053D6F20A5CB810029652D /* ocr_nn.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = ocr_nn.bin; path = thirdparty/ocr/ocr_nn.bin; sourceTree = SOURCE_ROOT; };
 		090671AC1F62E30200CCF2F5 /* TGLocationMessageViewModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGLocationMessageViewModel.h; sourceTree = "<group>"; };
 		090671AD1F62E30200CCF2F5 /* TGLocationMessageViewModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGLocationMessageViewModel.m; sourceTree = "<group>"; };
@@ -7902,6 +7932,26 @@
 		93F6940416932F8700691086 /* TGBlockListRequestActor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGBlockListRequestActor.h; sourceTree = "<group>"; };
 		93F6940516932F8700691086 /* TGBlockListRequestActor.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TGBlockListRequestActor.mm; sourceTree = "<group>"; };
 		C0D6A0012026072000000002 /* ClassicIOS6 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ClassicIOS6; path = Resources/ClassicIOS6; sourceTree = "<group>"; };
+		C0D6A0012026072000000004 /* RedGram6Theme */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RedGram6Theme; path = Resources/RedGram6Theme; sourceTree = "<group>"; };
+		C0D6A0012026072000000006 /* MonoChromeTheme */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MonoChromeTheme; path = Resources/MonoChromeTheme; sourceTree = "<group>"; };
+		C0D6A0012026072000000008 /* BlueBlackTheme */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BlueBlackTheme; path = Resources/BlueBlackTheme; sourceTree = "<group>"; };
+		C0D6A0012026072000000102 /* DayTheme */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DayTheme; path = Resources/DayTheme; sourceTree = "<group>"; };
+		C0D6A0012026072000000013 /* TGRedGramPresentationPallete.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGRedGramPresentationPallete.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000014 /* TGRedGramPresentationPallete.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGRedGramPresentationPallete.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000023 /* TGUserBadgeManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGUserBadgeManager.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000024 /* TGUserBadgeManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGUserBadgeManager.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000202 /* qrcodegen.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = qrcodegen.c; path = ../thirdparty/QRCodeGen/qrcodegen.c; sourceTree = "<group>"; };
+		C0D6A0012026072000000204 /* TGIOS6QRLoginController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TGIOS6QRLoginController.mm; sourceTree = "<group>"; };
+		C0D6A0012026072000000208 /* TGIOS6QRLoginController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGIOS6QRLoginController.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000206 /* TGClassicTourController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGClassicTourController.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000207 /* TGClassicTourController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGClassicTourController.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000033 /* TGDeletedMessageKeeper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGDeletedMessageKeeper.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000034 /* TGDeletedMessageKeeper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGDeletedMessageKeeper.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000063 /* TGFlowGramSettingsController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGFlowGramSettingsController.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000064 /* TGFlowGramSettingsController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGFlowGramSettingsController.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000072 /* ownerbadge.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = ownerbadge.png; path = Resources/ownerbadge.png; sourceTree = "<group>"; };
+		C0D6A0012026072000000043 /* TGAnimatedStickerView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGAnimatedStickerView.h; sourceTree = "<group>"; };
+		C0D6A0012026072000000053 /* TGAnimatedStickerViewModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGAnimatedStickerViewModel.h; sourceTree = "<group>"; };
 		D00040A315BCD2EA00AF9EBF /* TGMessage+Telegraph.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "TGMessage+Telegraph.h"; sourceTree = "<group>"; };
 		D00040A415BCD2EA00AF9EBF /* TGMessage+Telegraph.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "TGMessage+Telegraph.m"; sourceTree = "<group>"; };
 		D00040AA15BCD53900AF9EBF /* TGImageInfo+Telegraph.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "TGImageInfo+Telegraph.h"; sourceTree = "<group>"; };
@@ -10213,6 +10263,10 @@
 		D07147761A14B6EF00D7896A /* TGStickerMessageImageViewModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGStickerMessageImageViewModel.m; sourceTree = "<group>"; };
 		D07147791A14BCC600D7896A /* TGStickerImageDataSource.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGStickerImageDataSource.h; sourceTree = "<group>"; };
 		D071477A1A14BCC600D7896A /* TGStickerImageDataSource.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGStickerImageDataSource.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000044 /* TGAnimatedStickerView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGAnimatedStickerView.m; sourceTree = "<group>"; };
+		C0D6A0012026072000000054 /* TGAnimatedStickerViewModel.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = TGAnimatedStickerViewModel.mm; sourceTree = "<group>"; };
+		C0D6C0012026092400000001 /* OGRuntime.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OGRuntime.h; sourceTree = "<group>"; };
+		C0D6C0012026092400000002 /* OGRuntime.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OGRuntime.m; sourceTree = "<group>"; };
 		D071477C1A14BFF300D7896A /* UIImage+WebP.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "UIImage+WebP.h"; path = "thirdparty/UIImage+WebP.h"; sourceTree = SOURCE_ROOT; };
 		D071477D1A14BFF300D7896A /* UIImage+WebP.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "UIImage+WebP.m"; path = "thirdparty/UIImage+WebP.m"; sourceTree = SOURCE_ROOT; };
 		D072C9C415E2D86C00A93A95 /* TGDialogListSearchActor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGDialogListSearchActor.h; sourceTree = "<group>"; };
@@ -12288,7 +12342,19 @@
 				090789831FE8184A00B5451E /* TGNightPresentationPallete.m */,
 				0991B9CD1FD0A07E005EDFF2 /* TGNightBluePresentationPallete.h */,
 				0991B9CE1FD0A07F005EDFF2 /* TGNightBluePresentationPallete.m */,
-				09A833551FF43C8C00FB133D /* TGPreviewPresentationHelper.h */,
+				C0D6A0012026072000000013 /* TGRedGramPresentationPallete.h */,
+				C0D6A0012026072000000014 /* TGRedGramPresentationPallete.m */,
+				C0D6A0012026072000000023 /* TGUserBadgeManager.h */,
+				C0D6A0012026072000000024 /* TGUserBadgeManager.m */,
+				C0D6A0012026072000000033 /* TGDeletedMessageKeeper.h */,
+				C0D6A0012026072000000034 /* TGDeletedMessageKeeper.m */,
+				C0D6A0012026072000000063 /* TGFlowGramSettingsController.h */,
+				C0D6A0012026072000000064 /* TGFlowGramSettingsController.m */,
+C0D6A0012026072000000043 /* TGAnimatedStickerView.h */,
+			C0D6A0012026072000000044 /* TGAnimatedStickerView.m */,
+			C0D6A0012026072000000053 /* TGAnimatedStickerViewModel.h */,
+			C0D6A0012026072000000054 /* TGAnimatedStickerViewModel.mm */,
+			09A833551FF43C8C00FB133D /* TGPreviewPresentationHelper.h */,
 				09A833561FF43C8C00FB133D /* TGPreviewPresentationHelper.m */,
 			);
 			name = Presentation;
@@ -20009,6 +20075,15 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		C0D6C0012026092400000003 /* OnegramRuntime */ = {
+			isa = PBXGroup;
+			children = (
+				C0D6C0012026092400000001 /* OGRuntime.h */,
+				C0D6C0012026092400000002 /* OGRuntime.m */,
+			);
+			path = OnegramRuntime;
+			sourceTree = "<group>";
+		};
 		D08805B6156E8F3600311537 /* Telegraph */ = {
 			isa = PBXGroup;
 			children = (
@@ -20018,6 +20093,7 @@
 				D0880632156EAEA300311537 /* AppResources */,
 				D0983BE319CB936B00CE5BB0 /* Legacy */,
 				D08805E2156E98A100311537 /* submodules */,
+				C0D6C0012026092400000003 /* OnegramRuntime */,
 				D0880627156EA82600311537 /* App Delegate */,
 				D08805D6156E8FB800311537 /* User Interface */,
 				D052F0EA1576E83200D51E59 /* Elements */,
@@ -20295,6 +20371,16 @@
 			isa = PBXGroup;
 			children = (
 				C0D6A0012026072000000002 /* ClassicIOS6 */,
+				C0D6A0012026072000000004 /* RedGram6Theme */,
+				C0D6A0012026072000000006 /* MonoChromeTheme */,
+				C0D6A0012026072000000008 /* BlueBlackTheme */,
+				C0D6A0012026072000000102 /* DayTheme */,
+				C0D6A0012026072000000202 /* qrcodegen.c */,
+				C0D6A0012026072000000204 /* TGIOS6QRLoginController.mm */,
+				C0D6A0012026072000000208 /* TGIOS6QRLoginController.h */,
+				C0D6A0012026072000000207 /* TGClassicTourController.h */,
+				C0D6A0012026072000000206 /* TGClassicTourController.m */,
+				C0D6A0012026072000000072 /* ownerbadge.png */,
 				09BC509720C9AF4F00B28F9D /* anim_read.json */,
 				09BC508920C9AF4E00B28F9D /* anim_unread.json */,
 				0976A39420C5EB9800CEB156 /* PassportSettingsLogo@2x.png */,
@@ -20417,6 +20503,12 @@
 				D04B4F561EEAD2B500711AF6 /* LoginCodeOtherDevice@3x.png */,
 				091860CA1EE7140D00496CFE /* ModernContactListInviteFriendsIcon@3x.png */,
 				09034ECC1EE190BD006997DB /* SFCompactRounded-Semibold.otf */,
+				A12609080000000000000101 /* NotoSans-Regular.ttf */,
+				A12609080000000000000103 /* NotoSansMath-Regular.ttf */,
+				A12609080000000000000105 /* NotoSansSymbols2-Regular.ttf */,
+				A12609080000000000000107 /* FlowEmoji.pack */,
+				A12609080000000000000109 /* FlowEmojiIndex.plist */,
+				A12609080000000000000003 /* FlowEmoji-OFL.txt */,
 				09034EBA1EE1725B006997DB /* ModernContactListAddMemberIcon@2x.png */,
 				09034EBB1EE1725B006997DB /* ModernContactListAddMemberIcon@3x.png */,
 				09034EBC1EE1725B006997DB /* ModernContactListInviteIcon@2x.png */,
@@ -23372,6 +23464,9 @@
 				D0115F681F41F1300039383E /* TLRPCchannels_inviteToChannel.h in Headers */,
 				D0115FB21F41F1300039383E /* TLRpcError.h in Headers */,
 				0991B9CF1FD0A080005EDFF2 /* TGNightBluePresentationPallete.h in Headers */,
+				C0D6A0012026072000000011 /* TGRedGramPresentationPallete.h in Headers */,
+				C0D6A0012026072000000021 /* TGUserBadgeManager.h in Headers */,
+				C0D6A0012026072000000031 /* TGDeletedMessageKeeper.h in Headers */,
 				D0115F1A1F41F12F0039383E /* TLRPCaccount_unregisterDevice.h in Headers */,
 				D01F949B1E5E3DB4002627A1 /* NSArray+Stripe_BoundSafe.h in Headers */,
 				D011618A1F41F1330039383E /* TLaccount_Authorizations.h in Headers */,
@@ -25061,7 +25156,13 @@
 				099120FB1EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
 				09E0B9801EF6D89B00D60CA5 /* Localizable.strings in Resources */,
 				095CD4DE1EF715B7006070B2 /* SFCompactRounded-Semibold.otf in Resources */,
-				099120F91EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
+				A12609080000000000000102 /* NotoSans-Regular.ttf in Resources */,
+				A12609080000000000000104 /* NotoSansMath-Regular.ttf in Resources */,
+A12609080000000000000106 /* NotoSansSymbols2-Regular.ttf in Resources */,
+			A12609080000000000000108 /* FlowEmoji.pack in Resources */,
+			A12609080000000000000110 /* FlowEmojiIndex.plist in Resources */,
+			A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */,
+			099120F91EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
 				099120F81EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
 				099120F71EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
 				099120FA1EEAA6AF00F1366E /* InfoPlist.strings in Resources */,
@@ -25124,7 +25225,13 @@
 				D02660221F3495EF000E2DC5 /* PhotoEditorCaption@2x.png in Resources */,
 				097CC6C91ECF338E005BA466 /* ModernConversationInput.png in Resources */,
 				095CD4D31EF715A5006070B2 /* SFCompactRounded-Semibold.otf in Resources */,
-				097CC6D61ECF37A4005BA466 /* ModernConversationSend@3x.png in Resources */,
+				A12609080000000000000102 /* NotoSans-Regular.ttf in Resources */,
+				A12609080000000000000104 /* NotoSansMath-Regular.ttf in Resources */,
+A12609080000000000000106 /* NotoSansSymbols2-Regular.ttf in Resources */,
+			A12609080000000000000108 /* FlowEmoji.pack in Resources */,
+			A12609080000000000000110 /* FlowEmojiIndex.plist in Resources */,
+			A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */,
+			097CC6D61ECF37A4005BA466 /* ModernConversationSend@3x.png in Resources */,
 				D079AB481AF1841B00076F59 /* Localizable.strings in Resources */,
 				097CC6D51ECF37A4005BA466 /* ModernConversationSend@2x.png in Resources */,
 				09F3432E1F9FB1CD00216F26 /* SavedMessagesIcon@3x.png in Resources */,
@@ -25153,6 +25260,11 @@
 				78B567A73017F44000791767 /* SettingsDonaeIcon@2x.png in Resources */,
 				78B567A83017F44000791767 /* SettingsDonaeIcon@3x.png in Resources */,
 				C0D6A0012026072000000001 /* ClassicIOS6 in Resources */,
+				C0D6A0012026072000000003 /* RedGram6Theme in Resources */,
+				C0D6A0012026072000000071 /* ownerbadge.png in Resources */,
+				C0D6A0012026072000000005 /* MonoChromeTheme in Resources */,
+				C0D6A0012026072000000007 /* BlueBlackTheme in Resources */,
+				C0D6A0012026072000000101 /* DayTheme in Resources */,
 				D02660321F34A5D5000E2DC5 /* LegacyComponentsResources.bundle in Resources */,
 				D0E352751E5E4127007E6EB8 /* stp_card_discover@2x.png in Resources */,
 				D0D97D851B3B99F5003457CD /* MusicPlayerControlForward@2x.png in Resources */,
@@ -25222,7 +25334,13 @@
 				935B6E261628540C00A2E265 /* SearchInputField@2x.png in Resources */,
 				09E97B691F97E63B00526020 /* SettingsDataIcon@3x.png in Resources */,
 				09034ECD1EE190BD006997DB /* SFCompactRounded-Semibold.otf in Resources */,
-				934D0A971632543E0090BCD0 /* LinkFull@2x.png in Resources */,
+				A12609080000000000000102 /* NotoSans-Regular.ttf in Resources */,
+				A12609080000000000000104 /* NotoSansMath-Regular.ttf in Resources */,
+A12609080000000000000106 /* NotoSansSymbols2-Regular.ttf in Resources */,
+			A12609080000000000000108 /* FlowEmoji.pack in Resources */,
+			A12609080000000000000110 /* FlowEmojiIndex.plist in Resources */,
+			A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */,
+			934D0A971632543E0090BCD0 /* LinkFull@2x.png in Resources */,
 				09361CF71E7263AD007ED29C /* CallInfoIcon@3x.png in Resources */,
 				09F2A0921EB8CEAF00653F24 /* InstantViewSettingsIcon@2x.png in Resources */,
 				934D0A9C1632D3B50090BCD0 /* LinkCornerTB@2x.png in Resources */,
@@ -27293,6 +27411,7 @@
 				D010C2D21EA8A7F500F41B96 /* TGCdnData.m in Sources */,
 				D011604B1F41F1310039383E /* TLRPCmessages_reportEncryptedSpam.mm in Sources */,
 				D071476C1A14B5D900D7896A /* TGStickerMessageViewModel.m in Sources */,
+				C0D6C0012026092400000004 /* OGRuntime.m in Sources */,
 				D0115EF71F41F12F0039383E /* TLRPCaccount_checkUsername.mm in Sources */,
 				D0DA76AF193BDD9E00157F4B /* TGFileThumbnailDataSource.m in Sources */,
 				D066E9AF18C8CAF400509410 /* TGOpusAudioPlayerAU.mm in Sources */,
@@ -28096,6 +28215,13 @@
 				D0113A111C074F7000C30D67 /* TGMediaCacheIndexData.m in Sources */,
 				D0115E5B1F41F12E0039383E /* TLMessageMedia.mm in Sources */,
 				0991B9D01FD0A080005EDFF2 /* TGNightBluePresentationPallete.m in Sources */,
+				C0D6A0012026072000000012 /* TGRedGramPresentationPallete.m in Sources */,
+				C0D6A0012026072000000022 /* TGUserBadgeManager.m in Sources */,
+				C0D6A0012026072000000201 /* qrcodegen.c in Sources */,
+				C0D6A0012026072000000203 /* TGIOS6QRLoginController.mm in Sources */,
+				C0D6A0012026072000000205 /* TGClassicTourController.m in Sources */,
+				C0D6A0012026072000000032 /* TGDeletedMessageKeeper.m in Sources */,
+				C0D6A0012026072000000062 /* TGFlowGramSettingsController.m in Sources */,
 				D0D855B71D7C50C600BB4C86 /* TGMaskStickersSignals.m in Sources */,
 				D051B01C1AFA509A003AFD52 /* TGStickerPreviewPagingScrollView.m in Sources */,
 				68B63CFE1BB2599600205AC3 /* TGBridgePeerNotificationSettings+TGPeerNotificationSettings.m in Sources */,
@@ -28930,7 +29056,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -28975,7 +29100,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -29145,11 +29269,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/thirdparty/HockeySDK-iOS-3\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
@@ -29165,13 +29289,13 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
 					thirdparty/libbpg,
-					"$(PROJECT_DIR)/submodules/MtProtoKit/openssl",
+					"\"$(PROJECT_DIR)/submodules/MtProtoKit/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -29181,12 +29305,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -29205,7 +29329,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";
@@ -29327,7 +29451,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -29787,11 +29910,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/Third-Party/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
 				GCC_PREFIX_HEADER = "$(PROJECT_DIR)/submodules/LegacyComponents/LegacyComponents/LegacyComponentsIos6Compat.h";
@@ -29807,12 +29930,12 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
-					"$(SRCROOT)/../MtProtoKit/thirdparty/openssl",
+					"\"$(SRCROOT)/../MtProtoKit/thirdparty/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -29822,12 +29945,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -29843,7 +29966,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";
@@ -29970,7 +30093,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -30156,11 +30278,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/thirdparty/HockeySDK-iOS-3\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
@@ -30176,13 +30298,13 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
 					thirdparty/libbpg,
-					"$(PROJECT_DIR)/submodules/MtProtoKit/openssl",
+					"\"$(PROJECT_DIR)/submodules/MtProtoKit/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -30192,12 +30314,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -30213,7 +30335,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";
@@ -30338,7 +30460,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -30550,11 +30671,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/Third-Party/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
 				GCC_PREFIX_HEADER = "$(PROJECT_DIR)/submodules/LegacyComponents/LegacyComponents/LegacyComponentsIos6Compat.h";
@@ -30570,12 +30691,12 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
-					"$(SRCROOT)/../MtProtoKit/thirdparty/openssl",
+					"\"$(SRCROOT)/../MtProtoKit/thirdparty/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -30585,12 +30706,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -30605,7 +30726,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";
@@ -30732,7 +30853,6 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "";
 				PRODUCT_NAME = "${TARGET_NAME}";
@@ -31002,11 +31122,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/thirdparty/HockeySDK-iOS-3\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
@@ -31022,13 +31142,13 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
 					thirdparty/libbpg,
-					"$(PROJECT_DIR)/submodules/MtProtoKit/openssl",
+					"\"$(PROJECT_DIR)/submodules/MtProtoKit/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -31038,12 +31158,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -31059,7 +31179,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";
@@ -31101,11 +31221,11 @@
 					"$(inherited)",
 					"\"$(SRCROOT)/Telegraph/Third-Party/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/thirdparty",
-					"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework",
-					"$(PROJECT_DIR)/Telegraph/thirdparty",
-					"$(PROJECT_DIR)",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/HockeySDK-iOS-3/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/thirdparty\"",
+					"\"$(PROJECT_DIR)/HockeySDK-iOS/HockeySDK.embeddedframework\"",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty\"",
+					"\"$(PROJECT_DIR)\"",
 				);
 				GCC_PRECOMPILE_PREFIX_HEADER = NO;
 				GCC_PREFIX_HEADER = "$(PROJECT_DIR)/submodules/LegacyComponents/LegacyComponents/LegacyComponentsIos6Compat.h";
@@ -31121,12 +31241,12 @@
 					submodules/LegacyComponents,
 					Telegraph/thirdparty/ogg,
 					thirdparty/libphonenumber.framework/Headers,
-					"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include",
+					"\"$(BUILD_ROOT)/../IntermediateBuildFilesPath/UninstalledProducts/include\"",
 					legacy/TelegraphKit,
 					legacy/TL/TL,
 					legacy/TL,
 					thirdparty/pop,
-					"$(SRCROOT)/../MtProtoKit/thirdparty/openssl",
+					"\"$(SRCROOT)/../MtProtoKit/thirdparty/openssl\"",
 					thirdparty/SSignalKit,
 					submodules/libtgvoip,
 					"thirdparty/Lottie/lottie-ios/Classes/PublicHeaders",
@@ -31136,12 +31256,12 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib",
-					"$(PROJECT_DIR)/thirdparty/WebP.framework",
-					"$(PROJECT_DIR)/thirdparty/libbpg",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS",
-					"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX",
-					"$(PROJECT_DIR)/submodules/libtgvoip/external",
+					"\"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib\"",
+					"\"$(PROJECT_DIR)/thirdparty/WebP.framework\"",
+					"\"$(PROJECT_DIR)/thirdparty/libbpg\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/iOS\"",
+					"\"$(SRCROOT)/submodules/MtProtoKit/openssl/OSX\"",
+					"\"$(PROJECT_DIR)/submodules/libtgvoip/external\"",
 				);
 				OTHER_CFLAGS = "";
 				"OTHER_CFLAGS[arch=*]" = (
@@ -31156,7 +31276,7 @@
 				OTHER_LDFLAGS = (
 					"-ObjC",
 					"-lcrypto",
-					"$(PROJECT_DIR)/Telegraph/thirdparty/opus/lib/libopus.a",
+					"-lopus",
 				);
 				PRODUCT_NAME = Telegram;
 				PROVISIONING_PROFILE = "";

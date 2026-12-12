@@ -40,7 +40,7 @@
         [_actionButton setTitleColor:TGAccentColor()];
         _actionButton.titleLabel.font = TGSystemFontOfSize(15);
         [_actionButton addTarget:self action:@selector(actionButtonPressed) forControlEvents:UIControlEventTouchUpInside];
-        [_actionButton setTitle:@"Rekey" forState:UIControlStateNormal];
+        [_actionButton setTitle:TGLocalized(@"Conversation.Rekey") forState:UIControlStateNormal];
         _actionButton.hidden = true;
         [_actionButton sizeToFit];
         _actionButton.frame = CGRectMake(0.0f, 0.0f, _actionButton.frame.size.width + 20.0f, 35.0f);

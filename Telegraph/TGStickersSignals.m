@@ -19,6 +19,7 @@
 
 #import "TGPreparedLocalDocumentMessage.h"
 #import "TGRemoteFileSignal.h"
+#import "TGMediaPreviewTask.h"
 
 #import "TGImageInfo+Telegraph.h"
 #import "TGTelegraph.h"
@@ -128,6 +129,15 @@ static NSDictionary *TGIOS6EmptyStickerPacks(void)
     };
 }
 
+/*
+ * True for a sticker payload this build cannot render at all.
+ *
+ * .tgs (Lottie) stickers are supported: TGAnimatedStickerViewModel inflates them
+ * and plays them through the Lottie renderer, and TGStickerImageDataSource falls
+ * back to their static thumbnail in the keyboard and in pack previews. Only WebM
+ * video stickers have no decoder here, so they remain filtered out - keeping .tgs
+ * in the filter is what made animated packs show up empty.
+ */
 static bool TGIOS6StickerDocumentIsAnimated(TGDocumentMediaAttachment *document)
 {
     if (![document isKindOfClass:[TGDocumentMediaAttachment class]])
@@ -135,7 +145,7 @@ static bool TGIOS6StickerDocumentIsAnimated(TGDocumentMediaAttachment *document)
     
     NSString *mimeType = [document.mimeType lowercaseString];
     NSString *extension = [[document.fileName pathExtension] lowercaseString];
-    return [mimeType isEqualToString:@"application/x-tgsticker"] || [mimeType isEqualToString:@"video/webm"] || [extension isEqualToString:@"tgs"] || [extension isEqualToString:@"webm"];
+    return [mimeType isEqualToString:@"video/webm"] || [extension isEqualToString:@"webm"];
 }
 
 static NSArray *TGIOS6StaticStickerDocuments(NSArray *documents)
@@ -1482,6 +1492,129 @@ static NSDictionary *TGIOS6SafeStickerPacks(id dict)
             return current;
         }] then:[SSignal single:dictionary]];
     }];
+}
+
++ (NSString *)_stickerFilesDirectory
+{
+    static NSString *filesDirectory = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^
+    {
+        filesDirectory = [[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"files"];
+    });
+    return filesDirectory;
+}
+
++ (NSString *)_localPathForStickerDocument:(TGDocumentMediaAttachment *)document
+{
+    if (document == nil || document.fileName.length == 0)
+        return nil;
+
+    NSString *directoryName = document.documentId != 0
+        ? [[NSString alloc] initWithFormat:@"%" PRIx64 "", (int64_t)document.documentId]
+        : [[NSString alloc] initWithFormat:@"local%" PRIx64 "", (int64_t)document.localDocumentId];
+
+    NSString *directory = [[self _stickerFilesDirectory] stringByAppendingPathComponent:directoryName];
+    return [directory stringByAppendingPathComponent:document.fileName];
+}
+
++ (void)preloadAllStickerDocumentsWithProgress:(void (^)(NSUInteger done, NSUInteger total))progress completion:(void (^)(void))completion
+{
+    void (^callCompletion)(void) = ^
+    {
+        if (completion != nil)
+            dispatch_async(dispatch_get_main_queue(), completion);
+    };
+
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^
+    {
+        // One entry per document, deduplicated, that is not already on disk.
+        NSMutableArray *pending = [[NSMutableArray alloc] init];
+        NSMutableSet *seen = [[NSMutableSet alloc] init];
+        NSFileManager *fileManager = [NSFileManager defaultManager];
+
+        for (TGStickerPack *pack in [self cachedStickerPacks][@"packs"])
+        {
+            if (![pack isKindOfClass:[TGStickerPack class]])
+                continue;
+
+            for (TGDocumentMediaAttachment *document in pack.documents)
+            {
+                if (![document isKindOfClass:[TGDocumentMediaAttachment class]])
+                    continue;
+
+                NSNumber *key = @(document.documentId);
+                if (document.documentId != 0 && [seen containsObject:key])
+                    continue;
+                if (document.documentId != 0)
+                    [seen addObject:key];
+
+                NSString *path = [self _localPathForStickerDocument:document];
+                if (path.length == 0)
+                    continue;
+                if ([fileManager fileExistsAtPath:path isDirectory:NULL])
+                    continue;
+
+                [pending addObject:document];
+            }
+        }
+
+        NSUInteger total = pending.count;
+        if (total == 0)
+        {
+            if (progress != nil)
+                dispatch_async(dispatch_get_main_queue(), ^{ progress(0, 0); });
+            callCompletion();
+            return;
+        }
+
+        // At most a few concurrent downloads so the oldest hardware is not
+        // overwhelmed; a semaphore on this background queue paces them.
+        const long maxConcurrent = 4;
+        dispatch_semaphore_t slots = dispatch_semaphore_create(maxConcurrent);
+        dispatch_group_t group = dispatch_group_create();
+
+        __block NSUInteger done = 0;
+        NSObject *doneLock = [[NSObject alloc] init];
+
+        // TGMediaPreviewTask is retained until its callback fires.
+        NSMutableArray *activeTasks = [[NSMutableArray alloc] init];
+
+        for (TGDocumentMediaAttachment *document in pending)
+        {
+            dispatch_semaphore_wait(slots, DISPATCH_TIME_FOREVER);
+            dispatch_group_enter(group);
+
+            NSString *path = [self _localPathForStickerDocument:document];
+            [fileManager createDirectoryAtPath:[path stringByDeletingLastPathComponent] withIntermediateDirectories:true attributes:nil error:NULL];
+
+            TGMediaPreviewTask *task = [[TGMediaPreviewTask alloc] init];
+            @synchronized (activeTasks) { [activeTasks addObject:task]; }
+
+            void (^finish)(void) = ^
+            {
+                @synchronized (activeTasks) { [activeTasks removeObject:task]; }
+
+                NSUInteger current;
+                @synchronized (doneLock) { done++; current = done; }
+                if (progress != nil)
+                    dispatch_async(dispatch_get_main_queue(), ^{ progress(current, total); });
+
+                dispatch_semaphore_signal(slots);
+                dispatch_group_leave(group);
+            };
+
+            [task executeWithTargetFilePath:path document:document progress:nil completion:^(__unused bool success)
+            {
+                finish();
+            } workerTask:nil];
+        }
+
+        dispatch_group_notify(group, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^
+        {
+            callCompletion();
+        });
+    });
 }
 
 + (SSignal *)updatedFeaturedStickerPacks {

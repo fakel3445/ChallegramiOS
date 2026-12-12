@@ -45,6 +45,7 @@
 + (bool)classicIOS6Style;
 + (void)setClassicIOS6Style:(bool)enabled;
 
+
 + (TGPresentationPallete *)currentSavedPallete;
 
 + (SSignal *)autoNightPreferences;

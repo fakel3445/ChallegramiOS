@@ -4,6 +4,8 @@
 
 #import "../submodules/LegacyComponents/LegacyComponents/LegacyComponents.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGPresentation.h"
 
 @interface TGDisclosureActionCollectionItemView ()
@@ -28,7 +30,10 @@
         _titleLabel = [[UILabel alloc] init];
         _titleLabel.textAlignment = NSTextAlignmentLeft;
         _titleLabel.backgroundColor = [UIColor clearColor];
-        _titleLabel.font = TGSystemFontOfSize(17);
+        // TGActionMenuItemCell used a bold 17pt caption inverted while pressed.
+        _titleLabel.font = self.ios6Style ? TGBoldSystemFontOfSize(17) : TGSystemFontOfSize(17);
+        if (self.ios6Style)
+            _titleLabel.highlightedTextColor = [UIColor whiteColor];
         [self addSubview:_titleLabel];
         
         _disclosureIndicator = [[TGSimpleImageView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, 8.0f, 14.0f)];
@@ -41,8 +46,27 @@
 {
     [super setPresentation:presentation];
     
-    _titleLabel.textColor = presentation.pallete.collectionMenuTextColor;
-    _disclosureIndicator.image = presentation.images.collectionMenuDisclosureIcon;
+    UIImage *ios6DisclosureImage = self.ios6Style ? TGIOS6ThemeGroupedDisclosureImage(false) : nil;
+    
+    if (self.ios6Style)
+    {
+        _titleLabel.textColor = TGIOS6ThemeGroupedCellTextColor();
+        
+        if (ios6DisclosureImage != nil)
+        {
+            _disclosureIndicator.image = ios6DisclosureImage;
+            _disclosureIndicator.highlightedImage = TGIOS6ThemeGroupedDisclosureImage(true);
+            _disclosureIndicator.frame = CGRectMake(0.0f, 0.0f, ios6DisclosureImage.size.width, ios6DisclosureImage.size.height);
+            [self setNeedsLayout];
+        }
+    }
+    else
+    {
+        _titleLabel.textColor = presentation.pallete.collectionMenuTextColor;
+    }
+    
+    if (ios6DisclosureImage == nil)
+        _disclosureIndicator.image = presentation.images.collectionMenuDisclosureIcon;
     
     _badgeLabel.textColor = self.presentation.pallete.collectionMenuBadgeTextColor;
     _badgeView.image = self.presentation.images.collectionMenuBadgeImage;

@@ -205,6 +205,8 @@
 
 #import "TGICloudEmergencyDataSignals.h"
 
+NSString *const TGAuthorizationReadyNotification = @"TGAuthorizationReadyNotification";
+
 static int64_t TGIOS6ArchivePeerIdAndType(TLPeer *peer, NSString **type, int32_t *rawId)
 {
     if ([peer isKindOfClass:[TLPeer$peerUser class]])
@@ -477,6 +479,63 @@ extern "C" NSArray *TGIOS6ModernInputMessageIdsFromMessageIds(NSArray *messageId
 
 @end
 
+
+/*
+ * auth.exportLoginToken#b7e085fe api_id:int api_hash:string except_ids:Vector<long> = auth.LoginToken;
+ *
+ * QR login step 1. Inline like TGIOS6AuthSignIn so no separate build file is
+ * needed. Serialization only; the polymorphic auth.LoginToken response is parsed
+ * in TLMetaClassStore into an NSDictionary.
+ */
+@interface TGIOS6AuthExportLoginToken : TLMetaRpc
+@property (nonatomic) int32_t apiId;
+@property (nonatomic, strong) NSString *apiHash;
+@end
+
+@implementation TGIOS6AuthExportLoginToken
+- (int32_t)TLconstructorSignature { return (int32_t)0xb7e085fe; }
+- (int32_t)TLconstructorName { return -1; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values {}
+- (Class)responseClass { return nil; }
+- (int)impliedResponseSignature { return 0; }
+- (int)layerVersion { return 181; }
+- (void)TLserialize:(NSOutputStream *)os
+{
+    [os writeInt32:_apiId];
+    [os writeString:_apiHash];
+    // except_ids: empty Vector<long> during a fresh login.
+    [os writeInt32:(int32_t)0x1cb5c415];
+    [os writeInt32:0];
+}
+@end
+
+
+/*
+ * auth.importLoginToken#95ac5ce4 token:bytes = auth.LoginToken;
+ *
+ * QR login DC-migration step: re-import the token on the target datacenter.
+ */
+@interface TGIOS6AuthImportLoginToken : TLMetaRpc
+@property (nonatomic, strong) NSData *token;
+@end
+
+@implementation TGIOS6AuthImportLoginToken
+- (int32_t)TLconstructorSignature { return (int32_t)0x95ac5ce4; }
+- (int32_t)TLconstructorName { return -1; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values {}
+- (Class)responseClass { return nil; }
+- (int)impliedResponseSignature { return 0; }
+- (int)layerVersion { return 181; }
+- (void)TLserialize:(NSOutputStream *)os
+{
+    [os writeBytes:_token ?: [NSData data]];
+}
+@end
+
+
+
 @interface TGTypingRecord : NSObject
 
 @property (nonatomic) NSTimeInterval date;
@@ -714,6 +773,52 @@ static int64_t TGIOS6ModernUserIdFromStoredUser(TGUser *user, int32_t uid)
     for (id<TLObject> peer in self.folderPeers)
         TLMetaClassStore::serializeObject(os, peer, true);
 }
+@end
+
+#pragma mark - iOS 6 forum forwarding
+
+@interface TGIOS6ForwardMessagesToTopicRpc : TLMetaRpc
+@property (nonatomic) int32_t flags;
+@property (nonatomic, strong) TLInputPeer *fromPeer;
+@property (nonatomic, strong) NSArray *messageIds;
+@property (nonatomic, strong) NSArray *randomIds;
+@property (nonatomic, strong) TLInputPeer *toPeer;
+@property (nonatomic) int32_t topMessageId;
+@end
+
+@implementation TGIOS6ForwardMessagesToTopicRpc
+
+// Layer 181: messages.forwardMessages#d5039208. The legacy generated
+// request is layer 73 and predates flags.9/top_msg_id, so use this only when
+// forwarding into a forum topic.
+- (int32_t)TLconstructorSignature { return (int32_t)0xd5039208; }
+- (int32_t)TLconstructorName { return -1; }
+- (Class)responseClass { return [TLUpdates class]; }
+- (int)impliedResponseSignature { return 0; }
+- (int)layerVersion { return 181; }
+- (id<TLObject>)TLbuildFromMetaObject:(std::shared_ptr<TLMetaObject>)__unused metaObject { return nil; }
+- (void)TLfillFieldsWithValues:(std::map<int32_t, TLConstructedValue> *)__unused values { }
+
+- (void)TLserialize:(NSOutputStream *)os
+{
+    [os writeInt32:self.flags];
+    TLMetaClassStore::serializeObject(os, self.fromPeer, true);
+
+    [os writeInt32:TL_UNIVERSAL_VECTOR_CONSTRUCTOR];
+    [os writeInt32:(int32_t)self.messageIds.count];
+    for (NSNumber *messageId in self.messageIds)
+        [os writeInt32:[messageId intValue]];
+
+    [os writeInt32:TL_UNIVERSAL_VECTOR_CONSTRUCTOR];
+    [os writeInt32:(int32_t)self.randomIds.count];
+    for (NSNumber *randomId in self.randomIds)
+        [os writeInt64:[randomId longLongValue]];
+
+    TLMetaClassStore::serializeObject(os, self.toPeer, true);
+    if ((self.flags & (1 << 9)) != 0)
+        [os writeInt32:self.topMessageId];
+}
+
 @end
 
 @implementation TGTelegraph
@@ -2671,6 +2776,39 @@ static int64_t TGIOS6ModernUserIdFromStoredUser(TGUser *user, int32_t uid)
     } progressBlock:nil requiresCompletion:true requestClass:TGRequestClassGeneric | TGRequestClassFailOnServerErrors | TGRequestClassFailOnFloodErrors | TGRequestClassPassthroughPasswordNeeded];
 }
 
+- (NSObject *)doExportLoginTokenWithCompletion:(void (^)(id result, id error))completion
+{
+    [self ios6PrepareAuthNetwork:@"qrLoginExport"];
+
+    TGIOS6AuthExportLoginToken *exportToken = [[TGIOS6AuthExportLoginToken alloc] init];
+    int32_t apiId = 0;
+    SETUP_API_ID(apiId)
+    NSString *apiHash = nil;
+    SETUP_API_HASH(apiHash)
+    exportToken.apiId = apiId;
+    exportToken.apiHash = apiHash;
+
+    return [[TGTelegramNetworking instance] performRpc:exportToken completionBlock:^(id<TLObject> response, __unused int64_t responseTime, MTRpcError *error)
+    {
+        if (completion)
+            completion(error == nil ? (id)response : nil, error);
+    } progressBlock:nil requiresCompletion:true requestClass:TGRequestClassGeneric | TGRequestClassEnableUnauthorized | TGRequestClassFailOnServerErrors | TGRequestClassFailOnFloodErrors];
+}
+
+- (NSObject *)doImportLoginToken:(NSData *)token datacenterId:(int)datacenterId completion:(void (^)(id result, id error))completion
+{
+    [self ios6PrepareAuthNetwork:@"qrLoginImport"];
+
+    TGIOS6AuthImportLoginToken *importToken = [[TGIOS6AuthImportLoginToken alloc] init];
+    importToken.token = token;
+
+    return [[TGTelegramNetworking instance] performRpc:importToken completionBlock:^(id<TLObject> response, __unused int64_t responseTime, MTRpcError *error)
+    {
+        if (completion)
+            completion(error == nil ? (id)response : nil, error);
+    } progressBlock:nil requiresCompletion:true requestClass:TGRequestClassGeneric | TGRequestClassEnableUnauthorized | TGRequestClassFailOnServerErrors | TGRequestClassFailOnFloodErrors datacenterId:datacenterId];
+}
+
 - (NSObject *)doRequestLogout:(TGLogoutRequestBuilder *)actor
 {
     TLRPCauth_logOut$auth_logOut *logout = [[TLRPCauth_logOut$auth_logOut alloc] init];
@@ -3770,21 +3908,55 @@ static int64_t TGIOS6ModernUserIdFromStoredUser(TGUser *user, int32_t uid)
 
 - (NSObject *)doConversationForwardMessage:(int64_t)conversationId accessHash:(int64_t)accessHash messageId:(int)messageId fromPeer:(int64_t)fromPeer fromPeerAccessHash:(int64_t)fromPeerAccessHash postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers tmpId:(int64_t)tmpId actor:(TGModernSendCommonMessageActor *)actor
 {
-    TLRPCmessages_forwardMessages$messages_forwardMessages *forwardMessages = [[TLRPCmessages_forwardMessages$messages_forwardMessages alloc] init];
-    forwardMessages.to_peer = [self createInputPeerForConversation:conversationId accessHash:accessHash];
-    forwardMessages.from_peer = [self createInputPeerForConversation:fromPeer accessHash:fromPeerAccessHash];
-    forwardMessages.n_id = @[@(messageId)];
-    forwardMessages.random_id = @[@(tmpId)];
-    if (TGIOS6PeerIdIsChannel(conversationId, accessHash)) {
-        if (postAsChannel) {
-            forwardMessages.flags |= 16;
-        }
-        if (!notifyMembers) {
+    return [self doConversationForwardMessage:conversationId
+                                   accessHash:accessHash
+                                    messageId:messageId
+                                     fromPeer:fromPeer
+                           fromPeerAccessHash:fromPeerAccessHash
+                                 topMessageId:0
+                                postAsChannel:postAsChannel
+                                notifyMembers:notifyMembers
+                                        tmpId:tmpId
+                                        actor:actor];
+}
+
+- (NSObject *)doConversationForwardMessage:(int64_t)conversationId accessHash:(int64_t)accessHash messageId:(int)messageId fromPeer:(int64_t)fromPeer fromPeerAccessHash:(int64_t)fromPeerAccessHash topMessageId:(int32_t)topMessageId postAsChannel:(bool)postAsChannel notifyMembers:(bool)notifyMembers tmpId:(int64_t)tmpId actor:(TGModernSendCommonMessageActor *)actor
+{
+    TLMetaRpc *request = nil;
+
+    if (topMessageId != 0)
+    {
+        TGIOS6ForwardMessagesToTopicRpc *forwardMessages = [[TGIOS6ForwardMessagesToTopicRpc alloc] init];
+        forwardMessages.flags = (1 << 9);
+        forwardMessages.toPeer = [self createInputPeerForConversation:conversationId accessHash:accessHash];
+        forwardMessages.fromPeer = [self createInputPeerForConversation:fromPeer accessHash:fromPeerAccessHash];
+        forwardMessages.messageIds = @[@(messageId)];
+        forwardMessages.randomIds = @[@(tmpId)];
+        forwardMessages.topMessageId = topMessageId;
+        if (TGIOS6PeerIdIsChannel(conversationId, accessHash) && !notifyMembers)
             forwardMessages.flags |= (1 << 5);
-        }
+        request = forwardMessages;
+        TGLog(@"FORUM forward.rpc peer=%lld top=%d mid=%d", conversationId, topMessageId, messageId);
     }
-    
-    return [[TGTelegramNetworking instance] performRpc:forwardMessages completionBlock:^(TLUpdates *updates, __unused int64_t responseTime, MTRpcError *error)
+    else
+    {
+        TLRPCmessages_forwardMessages$messages_forwardMessages *forwardMessages = [[TLRPCmessages_forwardMessages$messages_forwardMessages alloc] init];
+        forwardMessages.to_peer = [self createInputPeerForConversation:conversationId accessHash:accessHash];
+        forwardMessages.from_peer = [self createInputPeerForConversation:fromPeer accessHash:fromPeerAccessHash];
+        forwardMessages.n_id = @[@(messageId)];
+        forwardMessages.random_id = @[@(tmpId)];
+        if (TGIOS6PeerIdIsChannel(conversationId, accessHash)) {
+            if (postAsChannel) {
+                forwardMessages.flags |= 16;
+            }
+            if (!notifyMembers) {
+                forwardMessages.flags |= (1 << 5);
+            }
+        }
+        request = forwardMessages;
+    }
+
+    return [[TGTelegramNetworking instance] performRpc:request completionBlock:^(TLUpdates *updates, __unused int64_t responseTime, MTRpcError *error)
     {
         if (error == nil)
         {
@@ -3792,6 +3964,8 @@ static int64_t TGIOS6ModernUserIdFromStoredUser(TGUser *user, int32_t uid)
         }
         else
         {
+            if (topMessageId != 0)
+                TGLog(@"FORUM forward.rpc.error peer=%lld top=%d type=%@", conversationId, topMessageId, [[TGTelegramNetworking instance] extractNetworkErrorType:error]);
             [actor conversationSendMessageRequestFailed:[[TGTelegramNetworking instance] extractNetworkErrorType:error] errorCode:[[TGTelegramNetworking instance] extractNetworkErrorCode:error]];
         }
     } progressBlock:nil requiresCompletion:true requestClass:TGRequestClassGeneric | TGRequestClassFailOnServerErrors];

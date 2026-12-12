@@ -6,9 +6,13 @@
 #import "../submodules/LegacyComponents/LegacyComponents/TGLetteredAvatarView.h"
 #import "../submodules/LegacyComponents/LegacyComponents/TGModernButton.h"
 
+#import "../submodules/LegacyComponents/LegacyComponents/TGIOS6Theme.h"
+
 #import "TGSynchronizeContactsActor.h"
 
 #import "TGPresentation.h"
+#import "TGUserBadgeManager.h"
+#import "TGCustomAlertView.h"
 
 #import "../submodules/LegacyComponents/LegacyComponents/TGModernGalleryTransitionView.h"
 
@@ -57,6 +61,12 @@
     int32_t _uidForPlaceholderCalculation;
     
     UIImageView *_verifiedIcon;
+
+    /* Custom badge from the badge server; nil when the user has none. */
+    UIImageView *_userBadgeView;
+    id _badgeObserver;
+    /* Needed for badges granted by @username rather than by numeric id. */
+    NSString *_badgeUsername;
     UIImageView *_disclosureIndicator;
     
     TGModernButton *_callButton;
@@ -73,6 +83,18 @@
     {   
         _avatarView = [[TGLetteredAvatarView alloc] initWithFrame:CGRectMake(15, 15 + TGScreenPixel, 66, 66)];
         [_avatarView setSingleFontSize:28.0f doubleFontSize:28.0f useBoldFont:false];
+        
+        /*
+         * iOS 6 profiles show a rounded square avatar, not a circle. The same
+         * treatment the classic dialog list uses is applied here: the layer is
+         * rounded and the image is requested unmasked, see -setAvatarUri:.
+         */
+        if (self.ios6Style)
+        {
+            _avatarView.clipsToBounds = true;
+            _avatarView.layer.cornerRadius = 7.0f;
+        }
+        
         _avatarView.fadeTransition = true;
         _avatarView.userInteractionEnabled = true;
         [_avatarView addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(avatarTapGesture:)]];
@@ -155,28 +177,53 @@
     [_firstNameField removeTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
     _lastNameField.delegate = nil;
     [_lastNameField removeTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
+
+    if (_badgeObserver != nil)
+        [[NSNotificationCenter defaultCenter] removeObserver:_badgeObserver];
 }
 
 - (void)setPresentation:(TGPresentation *)presentation
 {
     [super setPresentation:presentation];
     
-    _nameLabel.textColor = presentation.pallete.collectionMenuTextColor;
-    _phoneLabel.textColor = presentation.pallete.collectionMenuVariantColor;
-    _usernameLabel.textColor = presentation.pallete.collectionMenuVariantColor;
-    _verifiedIcon.image = presentation.images.profileVerifiedIcon;
-    _disclosureIndicator.image = presentation.images.collectionMenuDisclosureIcon;
+    /*
+     * The profile header is a grouped block too, so in the iOS 6 chrome its text
+     * follows the legacy grouped palette (dark caption on the white artwork)
+     * instead of the modern one, which would be light grey in a dark theme.
+     */
+    bool ios6 = self.ios6Style;
+    UIColor *textColor = ios6 ? TGIOS6ThemeGroupedCellTextColor() : presentation.pallete.collectionMenuTextColor;
+    UIColor *variantColor = ios6 ? TGIOS6ThemeGroupedCellVariantColor() : presentation.pallete.collectionMenuVariantColor;
     
-    _firstNameField.textColor = presentation.pallete.collectionMenuTextColor;
+    _nameLabel.textColor = textColor;
+    _phoneLabel.textColor = variantColor;
+    _usernameLabel.textColor = variantColor;
+    _verifiedIcon.image = presentation.images.profileVerifiedIcon;
+    
+    UIImage *ios6DisclosureImage = ios6 ? TGIOS6ThemeGroupedDisclosureImage(false) : nil;
+    if (ios6DisclosureImage != nil)
+    {
+        _disclosureIndicator.image = ios6DisclosureImage;
+        _disclosureIndicator.highlightedImage = TGIOS6ThemeGroupedDisclosureImage(true);
+    }
+    else
+    {
+        _disclosureIndicator.image = presentation.images.collectionMenuDisclosureIcon;
+    }
+    
+    _firstNameField.textColor = textColor;
     _firstNameField.placeholderColor = presentation.pallete.collectionMenuPlaceholderColor;
-    _lastNameField.textColor = presentation.pallete.collectionMenuTextColor;
+    _lastNameField.textColor = textColor;
     _lastNameField.placeholderColor = presentation.pallete.collectionMenuPlaceholderColor;
     
     _firstNameField.keyboardAppearance = presentation.pallete.isDark ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
     _lastNameField.keyboardAppearance = presentation.pallete.isDark ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
     
-    _editingFirstNameSeparator.backgroundColor = presentation.pallete.collectionMenuSeparatorColor;
-    _editingLastNameSeparator.backgroundColor = presentation.pallete.collectionMenuSeparatorColor;
+    // The editing separators sit on top of the white grouped artwork, where the
+    // modern dark-theme hairline would be invisible.
+    UIColor *separatorColor = ios6 ? TGIOS6ThemeGroupedSeparatorColor() : presentation.pallete.collectionMenuSeparatorColor;
+    _editingFirstNameSeparator.backgroundColor = separatorColor;
+    _editingLastNameSeparator.backgroundColor = separatorColor;
     
     [_callButton setImage:presentation.images.profileCallIcon forState:UIControlStateNormal];
 }
@@ -240,6 +287,8 @@
 - (void)setFirstName:(NSString *)firstName lastName:(NSString *)lastName uidForPlaceholderCalculation:(int32_t)uidForPlaceholderCalculation
 {
     _uidForPlaceholderCalculation = uidForPlaceholderCalculation;
+    
+    [self updateUserBadge];
     
     _firstName = firstName;
     _lastName = lastName;
@@ -329,6 +378,7 @@
         _editing = editing;
         
         _verifiedIcon.hidden = _editing;
+        _userBadgeView.hidden = _editing;
         
         if (editing)
         {
@@ -447,6 +497,9 @@
     {
         _avatarView.fadeTransitionDuration = animated ? 0.3 : 0.1;
         _avatarView.contentHints = synchronous ? TGRemoteImageContentHintLoadFromDiskSynchronously : 0;
+        // The "circle" processor bakes a round mask into the bitmap, so the iOS 6
+        // rounded square asks for a plain scale and relies on the layer's corner
+        // radius instead.
         [_avatarView loadImage:avatarUri filter:@"circle:64x64" placeholder:currentPlaceholder forceFade:animated];
     }
 }
@@ -597,6 +650,9 @@
     if (_verifiedIcon.superview != nil) {
         maxNameWidth -= _verifiedIcon.bounds.size.width + 5.0f;
     }
+    if (_userBadgeView.superview != nil && !_userBadgeView.hidden) {
+        maxNameWidth -= _userBadgeView.bounds.size.width + 5.0f;
+    }
     if (!_callButton.hidden) {
         maxNameWidth -= 54.0f;
         maxStatusWidth -= 54.0f;
@@ -661,8 +717,29 @@
     _editingFirstNameSeparator.frame = CGRectMake(fieldLeftPadding, 49.0f, bounds.size.width - fieldLeftPadding, separatorHeight);
     _editingLastNameSeparator.frame = CGRectMake(fieldLeftPadding, 88.0f, bounds.size.width - fieldLeftPadding, separatorHeight);
     
+    // The username branch above nudges the name up, so use the live frame rather
+    // than the local copy taken before that adjustment.
+    nameLabelFrame = _nameLabel.frame;
+    
     if (_verifiedIcon.superview != nil) {
         _verifiedIcon.frame = CGRectOffset(_verifiedIcon.bounds, nameLabelFrame.origin.x + nameLabelFrame.size.width + 4.0f, nameLabelFrame.origin.y + 4.0f + TGScreenPixel);
+    }
+    
+    if (_userBadgeView.superview != nil && !_userBadgeView.hidden) {
+        // Height follows the cap height of the name, width follows the artwork's
+        // aspect ratio, and the badge is centred on the label rather than pinned
+        // to its top edge, which made it hang below short names.
+        CGFloat badgeHeight = MIN(22.0f, MAX(16.0f, CGFloor(nameLabelFrame.size.height * 0.82f)));
+        CGSize imageSize = _userBadgeView.image.size;
+        CGFloat badgeWidth = imageSize.height > FLT_EPSILON ? CGFloor(imageSize.width * badgeHeight / imageSize.height) : badgeHeight;
+        badgeWidth = MIN(MAX(badgeWidth, 14.0f), 96.0f);
+        
+        CGFloat badgeX = nameLabelFrame.origin.x + nameLabelFrame.size.width + 4.0f;
+        if (_verifiedIcon.superview != nil)
+            badgeX = CGRectGetMaxX(_verifiedIcon.frame) + 3.0f;
+        
+        CGFloat badgeY = CGFloor(CGRectGetMidY(nameLabelFrame) - badgeHeight / 2.0f);
+        _userBadgeView.frame = CGRectMake(badgeX, badgeY, badgeWidth, badgeHeight);
     }
     
     _avatarOverlay.frame = _avatarView.frame;
@@ -670,6 +747,18 @@
 }
 
 #pragma mark -
+
+- (void)userBadgeTapGesture:(UITapGestureRecognizer *)recognizer
+{
+    if (recognizer.state != UIGestureRecognizerStateRecognized)
+        return;
+
+    NSString *title = [[TGUserBadgeManager instance] badgeNameForUserId:_uidForPlaceholderCalculation username:_badgeUsername];
+    if (title.length == 0)
+        return;
+
+    [TGCustomAlertView presentAlertWithTitle:title message:nil cancelButtonTitle:TGLocalized(@"Common.OK") okButtonTitle:nil completionBlock:nil];
+}
 
 - (void)avatarTapGesture:(UITapGestureRecognizer *)recognizer
 {
@@ -706,6 +795,59 @@
             [_itemHandle requestAction:@"editingNameChanged" options:@{@"field": textField == _firstNameField ? @"firstName" : @"lastName", @"text": textField.text == nil ? @"" : textField.text}];
         }
     }
+}
+
+#pragma mark - Custom badge
+
+/*
+ * Badges are granted per user id by the badge server, so the view is created
+ * lazily and torn down when the item view is reused for another user.
+ */
+- (void)updateUserBadge
+{
+    if (_badgeObserver == nil)
+    {
+        // The artwork may still be downloading when the screen first appears.
+        __weak TGUserInfoCollectionItemView *weakSelf = self;
+        _badgeObserver = [[NSNotificationCenter defaultCenter] addObserverForName:TGUserBadgesUpdatedNotification object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *notification)
+        {
+            __strong TGUserInfoCollectionItemView *strongSelf = weakSelf;
+            [strongSelf updateUserBadge];
+        }];
+    }
+
+    UIImage *badgeImage = [[TGUserBadgeManager instance] badgeImageForUserId:_uidForPlaceholderCalculation username:_badgeUsername];
+
+    if (badgeImage == nil)
+    {
+        if (_userBadgeView.superview != nil)
+        {
+            [_userBadgeView removeFromSuperview];
+            _userBadgeView = nil;
+            [self setNeedsLayout];
+        }
+
+        if (_uidForPlaceholderCalculation != 0)
+            [[TGUserBadgeManager instance] refresh];
+
+        return;
+    }
+
+    if (_userBadgeView == nil)
+    {
+        _userBadgeView = [[UIImageView alloc] init];
+        _userBadgeView.contentMode = UIViewContentModeScaleAspectFit;
+        // Tapping a badge explains what it is, so it must accept touches; with
+        // interaction disabled the tap fell through to the row instead.
+        _userBadgeView.userInteractionEnabled = true;
+        [_userBadgeView addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(userBadgeTapGesture:)]];
+    }
+    if (_userBadgeView.superview == nil)
+        [self.contentView addSubview:_userBadgeView];
+
+    _userBadgeView.image = badgeImage;
+    _userBadgeView.hidden = _editing;
+    [self setNeedsLayout];
 }
 
 - (void)setIsVerified:(bool)isVerified {
@@ -746,8 +888,19 @@
     }
 }
 
+- (void)setBadgeUsername:(NSString *)badgeUsername
+{
+    if (badgeUsername == _badgeUsername || [badgeUsername isEqualToString:_badgeUsername])
+        return;
+
+    _badgeUsername = [badgeUsername copy];
+    [self updateUserBadge];
+}
+
 - (void)setUsername:(NSString *)username
 {
+    [self setBadgeUsername:username];
+
     if (_usernameLabel == nil && username.length > 0)
     {
         _usernameLabel = [[UILabel alloc] init];

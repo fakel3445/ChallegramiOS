@@ -3,6 +3,8 @@
 #import "TGDayPresentationPallete.h"
 #import "TGNightPresentationPallete.h"
 #import "TGNightBluePresentationPallete.h"
+#import "TGRedGramPresentationPallete.h"
+
 
 #import "TGMediaStoreContext.h"
 #import "TGAppDelegate.h"
@@ -39,13 +41,16 @@
 
 @end
 
+@interface TGPresentation ()
+
++ (void)switchToPallete:(TGPresentationPallete *)pallete temporary:(bool)temporary;
+
+@end
+
 @implementation TGPresentation
 
 - (TGNavigationBarPallete *)navigationBarPallete
 {
-    if ([TGPresentation classicIOS6Style])
-        return [TGNavigationBarPallete palleteWithBackgroundColor:UIColorRGB(0x6688ad) separatorColor:UIColorRGB(0x294768) titleColor:[UIColor whiteColor] tintColor:[UIColor whiteColor]];
-
     return [TGNavigationBarPallete palleteWithBackgroundColor:self.pallete.barBackgroundColor separatorColor:self.pallete.barSeparatorColor titleColor:self.pallete.navigationTitleColor tintColor:self.pallete.navigationButtonColor];
 }
 
@@ -110,44 +115,6 @@ static SPipe *fontPipe;
 static TGPresentationAutoNightPreferences *autoNightPreferences;
 static SPipe *autoNightPreferencesPipe;
 static id<SDisposable> autoNightDisposable;
-static NSString *const TGClassicIOS6StyleDefaultsKey = @"TGClassicIOS6Style";
-
-static UIImage *TGClassicIOS6NavigationResourceImage(NSString *name)
-{
-    CGFloat scale = [UIScreen mainScreen].scale;
-    NSString *resourceName = scale > 1.5f ? [name stringByAppendingString:@"@2x"] : name;
-    NSString *path = [[NSBundle mainBundle] pathForResource:resourceName ofType:@"png" inDirectory:@"ClassicIOS6"];
-    UIImage *image = path.length == 0 ? nil : [UIImage imageWithContentsOfFile:path];
-    if (image != nil && scale > 1.5f && image.CGImage != NULL)
-        image = [UIImage imageWithCGImage:image.CGImage scale:2.0f orientation:UIImageOrientationUp];
-    return image;
-}
-
-static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlighted)
-{
-    if (backButton)
-    {
-        UIImage *image = TGClassicIOS6NavigationResourceImage(highlighted ? @"BackButton_Pressed" : @"BackButton");
-        return image == nil ? nil : [image stretchableImageWithLeftCapWidth:20 topCapHeight:14];
-    }
-
-    NSString *suffix = highlighted ? @"_Highlighted" : @"";
-    UIImage *left = TGClassicIOS6NavigationResourceImage([@"MenuButtonLeft" stringByAppendingString:suffix]);
-    UIImage *center = TGClassicIOS6NavigationResourceImage([@"MenuButtonCenter" stringByAppendingString:suffix]);
-    UIImage *right = TGClassicIOS6NavigationResourceImage([@"MenuButtonRight" stringByAppendingString:suffix]);
-    if (left == nil || center == nil || right == nil)
-        return nil;
-
-    CGSize size = CGSizeMake(32.0f, left.size.height);
-    UIGraphicsBeginImageContextWithOptions(size, false, 0.0f);
-    [left drawAtPoint:CGPointZero];
-    [center drawInRect:CGRectMake(left.size.width, 0.0f, size.width - left.size.width - right.size.width, size.height)];
-    [right drawAtPoint:CGPointMake(size.width - right.size.width, 0.0f)];
-    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return [image stretchableImageWithLeftCapWidth:(int)left.size.width topCapHeight:20];
-}
-
 - (instancetype)initWithPallete:(TGPresentationPallete *)pallete
 {
     self = [super init];
@@ -216,6 +183,8 @@ static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlig
         return 2;
     if ([pallete isKindOfClass:[TGNightBluePresentationPallete class]])
         return 3;
+    if ([pallete isKindOfClass:[TGRedGramPresentationPallete class]])
+        return 4;
     
     return 0;
 }
@@ -244,6 +213,8 @@ static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlig
             return [[TGNightPresentationPallete alloc] init];
         case 3:
             return [[TGNightBluePresentationPallete alloc] init];
+        case 4:
+            return [[TGRedGramPresentationPallete alloc] init];
         default:
             return [[TGDefaultPresentationPallete alloc] init];
     }
@@ -432,7 +403,8 @@ static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlig
         currentState = [[TGPresentationState alloc] initWithPallete:0 userInfo:0 fontSize:0];
     presentationPipe = [[SPipe alloc] init];
     
-    currentPresentation = [[TGPresentation alloc] initWithPallete:[self palleteWithState:currentState]];
+    TGPresentationPallete *initialPallete = [self palleteWithState:currentState];
+    currentPresentation = [[TGPresentation alloc] initWithPallete:initialPallete];
     
     fontSize = currentState.fontSize;
     fontPipe = [[SPipe alloc] init];
@@ -510,73 +482,34 @@ static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlig
         UIImage *transparentImage = UIGraphicsGetImageFromCurrentImageContext();
         UIGraphicsEndImageContext();
 
-        bool classicStyle = [self classicIOS6Style];
-        bool nativeClassicButtons = classicStyle && iosMajorVersion() <= 6;
-        UIColor *navigationButtonColor = classicStyle ? [UIColor whiteColor] : TGPresentation.current.pallete.navigationButtonColor;
-        UIColor *navigationTitleColor = classicStyle ? [UIColor whiteColor] : TGPresentation.current.pallete.navigationTitleColor;
-        UIColor *navigationShadowColor = classicStyle ? UIColorRGBA(0x203b58, 0.9f) : [UIColor clearColor];
+        UIColor *navigationButtonColor = TGPresentation.current.pallete.navigationButtonColor;
+        UIColor *navigationTitleColor = TGPresentation.current.pallete.navigationTitleColor;
+        UIColor *navigationShadowColor = [UIColor clearColor];
         
         UIBarButtonItem *item = [UIBarButtonItem appearanceWhenContainedIn:[TGNavigationBar class], nil];
 
-        UIImage *backImage = nil;
-        UIImage *backHighlightedImage = nil;
-        UIImage *backLandscapeImage = nil;
-        UIImage *backLandscapeHighlightedImage = nil;
-        if (nativeClassicButtons)
-        {
-            // On iOS 6, nil restores UIKit's real glossy UIBarButtonItem
-            // artwork. This is both more authentic and safer than emulating it.
-            [item setBackgroundImage:nil forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
-            [item setBackgroundImage:nil forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
-        }
-        else if (classicStyle)
-        {
-            [item setBackgroundImage:TGClassicIOS6NavigationButtonImage(false, false) forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
-            [item setBackgroundImage:TGClassicIOS6NavigationButtonImage(false, true) forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
-            backImage = TGClassicIOS6NavigationButtonImage(true, false);
-            backHighlightedImage = TGClassicIOS6NavigationButtonImage(true, true);
-            backLandscapeImage = backImage;
-            backLandscapeHighlightedImage = backHighlightedImage;
-        }
-        else
-        {
-            [item setBackgroundImage:transparentImage forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
-            [item setBackgroundImage:transparentImage forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
-            backImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButton.png"], navigationButtonColor);
-            backHighlightedImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButton_Highlighted.png"], navigationButtonColor);
-            backLandscapeImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButtonLandscape.png"], navigationButtonColor);
-            backLandscapeHighlightedImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButtonLandscape_Highlighted.png"], navigationButtonColor);
-        }
-        if (nativeClassicButtons)
-        {
-            [item setBackButtonBackgroundImage:nil forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
-            [item setBackButtonBackgroundImage:nil forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
-            [item setBackButtonBackgroundImage:nil forState:UIControlStateNormal barMetrics:UIBarMetricsLandscapePhone];
-            [item setBackButtonBackgroundImage:nil forState:UIControlStateHighlighted barMetrics:UIBarMetricsLandscapePhone];
-            [item setBackButtonTitlePositionAdjustment:UIOffsetZero forBarMetrics:UIBarMetricsDefault];
-            [item setBackButtonTitlePositionAdjustment:UIOffsetZero forBarMetrics:UIBarMetricsLandscapePhone];
-        }
-        else
-        {
-            int backCapWidth = classicStyle ? 20 : (int)backImage.size.width;
-            int backLandscapeCapWidth = classicStyle ? 20 : (int)backLandscapeImage.size.width;
-            int backTopCapHeight = classicStyle ? 14 : 0;
-            [item setBackButtonBackgroundImage:[backImage stretchableImageWithLeftCapWidth:backCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
-            [item setBackButtonBackgroundImage:[backHighlightedImage stretchableImageWithLeftCapWidth:backCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
-            [item setBackButtonBackgroundImage:[backLandscapeImage stretchableImageWithLeftCapWidth:backLandscapeCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateNormal barMetrics:UIBarMetricsLandscapePhone];
-            [item setBackButtonBackgroundImage:[backLandscapeHighlightedImage stretchableImageWithLeftCapWidth:backLandscapeCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateHighlighted barMetrics:UIBarMetricsLandscapePhone];
-            [item setBackButtonTitlePositionAdjustment:UIOffsetMake(5, -1) forBarMetrics:UIBarMetricsDefault];
-            [item setBackButtonTitlePositionAdjustment:UIOffsetMake(5, -3) forBarMetrics:UIBarMetricsLandscapePhone];
-        }
+        [item setBackgroundImage:transparentImage forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+        [item setBackgroundImage:transparentImage forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
+        UIImage *backImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButton.png"], navigationButtonColor);
+        UIImage *backHighlightedImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButton_Highlighted.png"], navigationButtonColor);
+        UIImage *backLandscapeImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButtonLandscape.png"], navigationButtonColor);
+        UIImage *backLandscapeHighlightedImage = TGTintedImage([UIImage imageNamed:@"NavigationBackButtonLandscape_Highlighted.png"], navigationButtonColor);
+        
+        int backCapWidth = (int)backImage.size.width;
+        int backLandscapeCapWidth = (int)backLandscapeImage.size.width;
+        int backTopCapHeight = 0;
+        [item setBackButtonBackgroundImage:[backImage stretchableImageWithLeftCapWidth:backCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+        [item setBackButtonBackgroundImage:[backHighlightedImage stretchableImageWithLeftCapWidth:backCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
+        [item setBackButtonBackgroundImage:[backLandscapeImage stretchableImageWithLeftCapWidth:backLandscapeCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateNormal barMetrics:UIBarMetricsLandscapePhone];
+        [item setBackButtonBackgroundImage:[backLandscapeHighlightedImage stretchableImageWithLeftCapWidth:backLandscapeCapWidth topCapHeight:backTopCapHeight] forState:UIControlStateHighlighted barMetrics:UIBarMetricsLandscapePhone];
+        [item setBackButtonTitlePositionAdjustment:UIOffsetMake(5, -1) forBarMetrics:UIBarMetricsDefault];
+        [item setBackButtonTitlePositionAdjustment:UIOffsetMake(5, -3) forBarMetrics:UIBarMetricsLandscapePhone];
         
         [item setTitlePositionAdjustment:UIOffsetMake(0, 1) forBarMetrics:UIBarMetricsDefault];
         
-        UIColor *buttonTitleColor = classicStyle ? navigationButtonColor : TGPresentation.current.pallete.accentColor;
-        // Native iOS 6 bar buttons use a visibly smaller caption than the
-        // navigation title.  Keeping both at 16 pt made short captions such
-        // as "Chats" look oversized inside the glossy back-button shape.
-        [item setTitleTextAttributes:@{UITextAttributeTextColor:buttonTitleColor, UITextAttributeTextShadowColor:navigationShadowColor, UITextAttributeTextShadowOffset:[NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)], UITextAttributeFont: classicStyle ? TGBoldSystemFontOfSize(12.0f) : TGSystemFontOfSize(16.0f)} forState:UIControlStateNormal];
-        [item setTitleTextAttributes:@{UITextAttributeTextColor:[buttonTitleColor colorWithAlphaComponent:0.55f], UITextAttributeTextShadowColor:navigationShadowColor, UITextAttributeTextShadowOffset:[NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)], UITextAttributeFont:classicStyle ? TGBoldSystemFontOfSize(12.0f) : TGSystemFontOfSize(16.0f)} forState:UIControlStateHighlighted];
+        UIColor *buttonTitleColor = TGPresentation.current.pallete.accentColor;
+        [item setTitleTextAttributes:@{UITextAttributeTextColor:buttonTitleColor, UITextAttributeTextShadowColor:navigationShadowColor, UITextAttributeTextShadowOffset:[NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)], UITextAttributeFont:TGSystemFontOfSize(16.0f)} forState:UIControlStateNormal];
+        [item setTitleTextAttributes:@{UITextAttributeTextColor:[buttonTitleColor colorWithAlphaComponent:0.55f], UITextAttributeTextShadowColor:navigationShadowColor, UITextAttributeTextShadowOffset:[NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)], UITextAttributeFont:TGSystemFontOfSize(16.0f)} forState:UIControlStateHighlighted];
         
         [[TGNavigationBar appearance] setTitleTextAttributes:@{UITextAttributeTextColor:navigationTitleColor, UITextAttributeTextShadowColor:navigationShadowColor, UITextAttributeTextShadowOffset:[NSValue valueWithUIOffset:UIOffsetMake(0.0f, -1.0f)], UITextAttributeFont:TGBoldSystemFontOfSize(17.0f)}];
         [[TGNavigationBar appearance] setTitleVerticalPositionAdjustment:(TGIsRetina() ? 0.5f : 0.0f) forBarMetrics:UIBarMetricsDefault];
@@ -597,32 +530,16 @@ static UIImage *TGClassicIOS6NavigationButtonImage(bool backButton, bool highlig
 
 + (bool)classicIOS6Style
 {
-    if (![self classicIOS6StyleAvailable])
-        return false;
-
-    return [[NSUserDefaults standardUserDefaults] boolForKey:TGClassicIOS6StyleDefaultsKey];
+    return false;
 }
 
 + (bool)classicIOS6StyleAvailable
 {
-    return true;
+    return false;
 }
 
-+ (void)setClassicIOS6Style:(bool)enabled
++ (void)setClassicIOS6Style:(bool)__unused enabled
 {
-    if (enabled && ![self classicIOS6StyleAvailable])
-        return;
-
-    if ([self classicIOS6Style] == enabled)
-        return;
-
-    [[NSUserDefaults standardUserDefaults] setBool:enabled forKey:TGClassicIOS6StyleDefaultsKey];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-
-    // Recreate the presentation so every screen receives fresh generated
-    // images while preserving the user's current day/night palette.
-    if (currentPresentation != nil)
-        [self switchToPallete:currentPresentation.pallete temporary:true];
 }
 
 + (TGPresentationPallete *)currentSavedPallete
