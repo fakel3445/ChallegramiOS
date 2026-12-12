@@ -1,6 +1,0 @@
-TELEGRAM_APP_VERSION = 1.3
-TELEGRAM_APP_NAME = FlowGram
-TELEGRAPH_BUNDLE_ID=com.example.RedGramiNC
-TELEGRAM_APPSTORE_ID = @686449173
-
-#include "Common.xcconfig"
