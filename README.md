@@ -23,8 +23,8 @@ Interface and assets adapted for legacy devices
 1. Clone the repository, including its submodules:
 
    ```bash
-   git clone --recursive https://github.com/fakel3445/Challegram.git
-   cd Challegramram
+   git clone --recursive https://github.com/fakel3445/ChallegramiOS.git
+   cd ChallegramiOS
    ```
    
 2. Add your own Telegram API credentials to `config.h`.
