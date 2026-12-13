@@ -1,4 +1,4 @@
-# RedGram
+# FlowGram
 FlowGram - Legacy Telegram client for ios 6 - 8 on tele6ram sources
 
 
