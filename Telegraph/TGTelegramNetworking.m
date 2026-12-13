@@ -1,3 +1,4 @@
+#import "TGAccountStore.h"
 #import "TGTelegramNetworking.h"
 
 #import <unistd.h>
@@ -288,12 +289,12 @@ static TGTelegramNetworking *singleton = nil;
         _postponedRequests = [[NSMutableArray alloc] init];
         _currentWakeUpCompletions = [[NSMutableArray alloc] init];
         
-        _settingsKeychain = [MTFileBasedKeychain keychainWithName:@"Telegram-Settings" documentsPath:[TGAppDelegate documentsPath]];
+        _settingsKeychain = [MTFileBasedKeychain keychainWithName:[TGAccountStore keychainName:@"Telegram-Settings"] documentsPath:[TGAppDelegate documentsPath]];
         NSString *environmentId = [_settingsKeychain objectForKey:@"environmentId" group:@"environment"];
         _isTestingEnvironment = environmentId != nil && [environmentId isEqualToString:@"testing"];
         
         NSString *keychainName = _isTestingEnvironment ? @"Telegram-Testing" : @"Telegram";
-        _keychain = [MTFileBasedKeychain keychainWithName:keychainName documentsPath:[TGAppDelegate documentsPath]];
+        _keychain = [MTFileBasedKeychain keychainWithName:[TGAccountStore keychainName:keychainName] documentsPath:[TGAppDelegate documentsPath]];
         
         _cdnDatas = [[NSMutableDictionary alloc] init];
         
@@ -302,7 +303,8 @@ static TGTelegramNetworking *singleton = nil;
         bool keychainImportedLegacyKeychain = [[_keychain objectForKey:@"importedLegacyKeychain" group:@"meta"] boolValue];
         bool defaultsImportedLegacyKeychain = [userDefaults boolForKey:@"TGModernNetworkingImportedLegacyKeychain"];
         bool importedLegacyKeychain = keychainImportedLegacyKeychain || defaultsImportedLegacyKeychain;
-        if (!importedLegacyKeychain)
+        // The legacy session in the system keychain is the first account's.
+        if (!importedLegacyKeychain && [TGAccountStore currentAccountId] == 0)
         {
             TGLog(@"IOS6AUTH legacyKeychain.import.begin clientUserId=%d", TGTelegraphInstance.clientUserId);
             [TGKeychainImport importKeychain:_keychain clientUserId:TGTelegraphInstance.clientUserId];

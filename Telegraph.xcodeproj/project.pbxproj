@@ -1450,6 +1450,7 @@ A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */ = {isa = PBXBuildF
 		9302CA33171B581200C8559D /* VideoSliderHandle@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9302CA2E171B581200C8559D /* VideoSliderHandle@2x.png */; };
 		9302CA35171B5A4600C8559D /* VideoSliderBackground_Disabled@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9302CA34171B5A4600C8559D /* VideoSliderBackground_Disabled@2x.png */; };
 		93038410181151EF00CAC996 /* TGAccountSettingsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9303840F181151EF00CAC996 /* TGAccountSettingsController.m */; };
+		FA0CC0000000000000000003 /* TGAccountStore.m in Sources */ = {isa = PBXBuildFile; fileRef = FA0CC0000000000000000002 /* TGAccountStore.m */; };
 		930384181811755700CAC996 /* TGCollectionItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 930384171811755700CAC996 /* TGCollectionItem.m */; };
 		9303841C1811757C00CAC996 /* TGCollectionItemView.m in Sources */ = {isa = PBXBuildFile; fileRef = 9303841B1811757C00CAC996 /* TGCollectionItemView.m */; };
 		9303841F1811765300CAC996 /* TGDisclosureActionCollectionItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 9303841E1811765300CAC996 /* TGDisclosureActionCollectionItem.m */; };
@@ -7251,6 +7252,8 @@ A12609080000000000000004 /* FlowEmoji-OFL.txt in Resources */ = {isa = PBXBuildF
 		9302CA34171B5A4600C8559D /* VideoSliderBackground_Disabled@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "VideoSliderBackground_Disabled@2x.png"; path = "Resources/VideoSliderBackground_Disabled@2x.png"; sourceTree = "<group>"; };
 		9303840E181151EF00CAC996 /* TGAccountSettingsController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGAccountSettingsController.h; sourceTree = "<group>"; };
 		9303840F181151EF00CAC996 /* TGAccountSettingsController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGAccountSettingsController.m; sourceTree = "<group>"; };
+		FA0CC0000000000000000001 /* TGAccountStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGAccountStore.h; sourceTree = "<group>"; };
+		FA0CC0000000000000000002 /* TGAccountStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGAccountStore.m; sourceTree = "<group>"; };
 		930384161811755700CAC996 /* TGCollectionItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGCollectionItem.h; sourceTree = "<group>"; };
 		930384171811755700CAC996 /* TGCollectionItem.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TGCollectionItem.m; sourceTree = "<group>"; };
 		9303841A1811757C00CAC996 /* TGCollectionItemView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TGCollectionItemView.h; sourceTree = "<group>"; };
@@ -20301,6 +20304,8 @@ C0D6A0012026072000000043 /* TGAnimatedStickerView.h */,
 				D0177A221F2140C10044446D /* TGLegacyComponentsContext.m */,
 				0976A36E20BE96C600CEB156 /* TGUserDefaults.h */,
 				0976A36F20BE96C600CEB156 /* TGUserDefaults.m */,
+				FA0CC0000000000000000001 /* TGAccountStore.h */,
+				FA0CC0000000000000000002 /* TGAccountStore.m */,
 			);
 			name = "App Delegate";
 			sourceTree = "<group>";
@@ -28099,6 +28104,7 @@ A12609080000000000000106 /* NotoSansSymbols2-Regular.ttf in Resources */,
 				6887FE991C772CD400C49B4E /* TGOpenInMenu.m in Sources */,
 				D0CFE4741A35AB8300839901 /* lz4.c in Sources */,
 				93038410181151EF00CAC996 /* TGAccountSettingsController.m in Sources */,
+				FA0CC0000000000000000003 /* TGAccountStore.m in Sources */,
 				68D167D71DB64A2100509032 /* TGCallButton.m in Sources */,
 				D0F905131C32DBAE0026ECAE /* TGBotContextResultSendMessageText.m in Sources */,
 				D03E44E31AB0D77300E72CAA /* TGRemoteHttpLocationSignal.m in Sources */,

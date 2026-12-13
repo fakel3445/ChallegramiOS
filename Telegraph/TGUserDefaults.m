@@ -1,4 +1,5 @@
 #import "TGUserDefaults.h"
+#import "TGAccountStore.h"
 #import <libkern/OSAtomic.h>
 
 @interface TGUserDefaults ()
@@ -47,6 +48,7 @@
         }
         else
             path = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)[0];
+        path = [TGAccountStore directoryForRoot:path];
     });
     
     return path;

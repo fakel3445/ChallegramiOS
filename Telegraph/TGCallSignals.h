@@ -5,6 +5,9 @@
 
 @interface TGCallSignals : NSObject
 
+// tgcalls versions provided by the WebRTC runtime; empty when it is not linked in.
++ (NSArray *)webrtcLibraryVersions;
+
 + (SSignal *)requestedOutgoingCallWithPeerId:(int64_t)peerId;
 + (SSignal *)discardedCallWithCallId:(int64_t)callId accessHash:(int64_t)accessHash reason:(TGCallDiscardReason)reason duration:(int32_t)duration;
 + (SSignal *)receivedIncomingCallWithCallId:(int64_t)callId accessHash:(int64_t)accessHash date:(int32_t)date adminId:(int32_t)adminId participantId:(int32_t)participantId gAHash:(NSData *)gAHash;

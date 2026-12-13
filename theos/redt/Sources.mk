@@ -62,6 +62,7 @@ TWELVIUM_SOURCES := \
   ../../Telegraph/TGAppearanceController.m \
   ../../Telegraph/TGAppearancePreviewCollectionItem.m \
   ../../Telegraph/TGAppearancePreviewCollectionItemView.m \
+  ../../Telegraph/TGAccountStore.m \
   ../../Telegraph/TGApplication.m \
   ../../Telegraph/TGApplicationFeatureDescription.m \
   ../../Telegraph/TGApplicationFeatures.m \

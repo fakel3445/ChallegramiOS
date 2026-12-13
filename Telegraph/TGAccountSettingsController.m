@@ -51,6 +51,7 @@
 #import "TGCustomAlertView.h"
 
 #import "TGAccountSettingsActor.h"
+#import "TGAccountStore.h"
 
 #import "TGChangePhoneNumberHelpController.h"
 
@@ -158,6 +159,10 @@
                           _profileDataItem
                           ]];
         [self.menuSections addSection:_headerSection];
+        
+        TGDisclosureActionCollectionItem *accountsItem = [[TGDisclosureActionCollectionItem alloc] initWithTitle:TGLocalized(@"Accounts.Title") action:@selector(accountsPressed)];
+        accountsItem.deselectAutomatically = true;
+        [self.menuSections addSection:[[TGCollectionMenuSection alloc] initWithItems:@[accountsItem]]];
         
         _proxyItem = [[TGVariantCollectionItem alloc] initWithTitle:TGLocalized(@"Settings.Proxy") action:@selector(proxyPressed)];
         _proxySection = [[TGCollectionMenuSection alloc] initWithItems:@[_proxyItem]];
@@ -759,6 +764,11 @@
     // Only meaningful once the items exist, i.e. after -loadView.
     if (_proxyItem != nil)
         [self updateItemIcons];
+}
+
+- (void)accountsPressed
+{
+    [TGAccountSwitcher presentFromController:self allowAdding:true];
 }
 
 - (void)flowGramSettingsPressed

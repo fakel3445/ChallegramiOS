@@ -282,7 +282,7 @@ static NSString *currentNativeExtensionLocalizationPath() {
     static NSString *path = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        path = [[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"localization"];
+        path = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)[0] stringByAppendingPathComponent:@"localization"];
     });
     return path;
 }
@@ -342,7 +342,7 @@ TGLocalization *currentNativeLocalization() {
 }
 
 static NSString *legacyCustomLocalizationBundlePath() {
-    return [[TGAppDelegate documentsPath] stringByAppendingPathComponent:@"CustomLocalization.bundle"];
+    return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)[0] stringByAppendingPathComponent:@"CustomLocalization.bundle"];
 }
 
 TGLocalization *currentCustomLocalization() {

@@ -106,7 +106,16 @@ static NSString *TGIOS6CurrentCallsConfig = nil;
 #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
         supportedVersions = [contextClass performSelector:versionsSelector withObject:nil];
 #pragma clang diagnostic pop
-    NSString *version = supportedVersions.count == 0 ? @"5.0.0" : [supportedVersions objectAtIndex:0];
+    NSString *version = nil;
+    for (NSString *candidate in state.connection.libraryVersions) {
+        if ([candidate isKindOfClass:[NSString class]] && [supportedVersions containsObject:candidate]) {
+            version = candidate;
+            break;
+        }
+    }
+    if (version == nil)
+        version = [supportedVersions containsObject:@"5.0.0"] ? @"5.0.0" : (supportedVersions.count == 0 ? @"5.0.0" : [supportedVersions lastObject]);
+    TGLog(@"IOS6CALL webrtc.runtime.version call=%lld chosen=%@ negotiated=%@ local=%@", state.callId, version, state.connection.libraryVersions, supportedVersions);
     
     NSMutableArray *connections = [[NSMutableArray alloc] init];
     for (TGCallWebrtcConnectionDescription *connection in state.connection.webrtcConnections) {
@@ -644,9 +653,15 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
 
     _started = true;
 
+    // Pick the engine by the negotiated version, not by the endpoint list: the
+    // server may send WebRTC endpoints for a libtgvoip call too.
+    NSString *negotiatedVersion = state.connection.libraryVersions.count != 0 ? [state.connection.libraryVersions objectAtIndex:0] : nil;
+    bool useWebrtc = negotiatedVersion != nil && [[TGCallSignals webrtcLibraryVersions] containsObject:negotiatedVersion];
+    TGLog(@"IOS6CALL engine.select call=%lld negotiated=%@ webrtc=%d", state.callId, negotiatedVersion, useWebrtc ? 1 : 0);
+
     void (^block)(void) = ^
     {
-        if (state.connection.webrtcConnections.count != 0)
+        if (useWebrtc)
             TGLog(@"IOS6CALL webrtc.skipTone connecting");
         else
             [self playTone:TGCallToneConnecting];
@@ -661,7 +676,7 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
         {
             [self startNetworkTypeMonitoring];
 
-            if (state.connection.webrtcConnections.count != 0) {
+            if (useWebrtc) {
                 TGLog(@"IOS6CALL webrtc.only.prepare call=%lld endpoints=%d customParameters=%@", state.callId, (int)state.connection.webrtcConnections.count, state.connection.customParameters);
                 for (TGCallWebrtcConnectionDescription *connection in state.connection.webrtcConnections) {
                     TGLog(@"IOS6CALL webrtc.endpoint id=%lld flags=%d turn=%d stun=%d ip=%@ ipv6=%@ port=%d user=%@ passLen=%d",
@@ -718,7 +733,7 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
                 NSString *statsLogPath = [logPath stringByAppendingString:@".json"];
                 
                 for (TGCallConnectionDescription *connection in connections) {
-                    if (connection.ipv4.length == 0 || connection.ipv6.length == 0 || connection.peerTag.length < 16) {
+                    if (connection.ipv4.length == 0 || connection.port == 0 || connection.peerTag.length < 16) {
                         TGLog(@"IOS6CALL voip.start.skipEndpoint id=%lld ipv4=%@ ipv6=%@ port=%d peerTagLen=%d", connection.identifier, connection.ipv4, connection.ipv6, connection.port, (int)connection.peerTag.length);
                         continue;
                     }
@@ -729,14 +744,14 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
                         continue;
                     }
                     
+                    // IPv6 is optional: an IPv4-only reflector is usable.
+                    NSString *ipv6 = @"::0";
                     struct in6_addr addrIpV6;
-                    if (!inet_pton(AF_INET6, connection.ipv6.UTF8String, &addrIpV6)) {
-                        TGLog(@"CallSession: invalid ipv6 address");
-                        continue;
-                    }
+                    if (connection.ipv6.length != 0 && inet_pton(AF_INET6, connection.ipv6.UTF8String, &addrIpV6) == 1)
+                        ipv6 = connection.ipv6;
                     
                     tgvoip::IPv4Address address(std::string(connection.ipv4.UTF8String));
-                    tgvoip::IPv6Address addressv6(std::string(connection.ipv6.UTF8String));
+                    tgvoip::IPv6Address addressv6(std::string(ipv6.UTF8String));
                     unsigned char peerTag[16];
                     [connection.peerTag getBytes:peerTag length:16];
                     endpoints.push_back(tgvoip::Endpoint(connection.identifier, (uint16_t)connection.port, address, addressv6, tgvoip::Endpoint::TYPE_UDP_RELAY, peerTag));
@@ -807,8 +822,13 @@ static void signalBarsCallback(tgvoip::VoIPController *controller, int bars)
                 return nil;
             }];
 
-            if (didStartTransmission && self.onStartedConnecting != nil)
-                self.onStartedConnecting();
+            if (didStartTransmission) {
+                if (self.onStartedConnecting != nil)
+                    self.onStartedConnecting();
+            } else {
+                // No usable reflector: end the call instead of connecting forever.
+                [self _discardCurrentCallWithReason:TGCallDiscardReasonDisconnect];
+            }
         }];
     };
 

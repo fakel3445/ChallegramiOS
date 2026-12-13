@@ -8,6 +8,7 @@
 #import "TGWebAppController.h"
 #import "TGHashtagOverviewController.h"
 #import "TGRootController.h"
+#import "TGAccountStore.h"
 
 static NSString *TGAppDelegateIos6CompatPath(NSSearchPathDirectory directory)
 {
@@ -27,12 +28,12 @@ static NSString *TGAppDelegateIos6CompatPath(NSSearchPathDirectory directory)
 
 + (NSString *)documentsPath
 {
-    return TGAppDelegateIos6CompatPath(NSDocumentDirectory);
+    return [TGAccountStore directoryForRoot:TGAppDelegateIos6CompatPath(NSDocumentDirectory)];
 }
 
 + (NSString *)cachePath
 {
-    return TGAppDelegateIos6CompatPath(NSCachesDirectory);
+    return [TGAccountStore directoryForRoot:TGAppDelegateIos6CompatPath(NSCachesDirectory)];
 }
 
 + (NSUserDefaults *)userDefaults

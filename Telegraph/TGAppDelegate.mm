@@ -212,6 +212,7 @@ static bool TGIOS6ShouldExitForRemoteMinimumVersion()
 #import "../submodules/MtProtoKit/MTProtoKit/MTProtoKit.h"
 
 #import "TGUserDefaults.h"
+#import "TGAccountStore.h"
 #import "TGDatabase.h"
 #import "TGMessage+Telegraph.h"
 
@@ -745,6 +746,7 @@ static NSString *TGAppDelegateDocumentsPathCompat()
     {
         NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true);
         path = paths.count == 0 ? NSTemporaryDirectory() : [paths objectAtIndex:0];
+        path = [TGAccountStore directoryForRoot:path];
     });
     
     return path;
@@ -3016,7 +3018,8 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
     int32_t userId = [[userDefaults objectForKey:@"telegraphUserId"] intValue];
     int32_t legacyUserId = [[legacyUserDefaults objectForKey:@"telegraphUserId"] intValue];
     
-    if (userId == 0 && legacyUserId != 0)
+    // Settings of a pre-TGUserDefaults build belong to the first account only.
+    if (userId == 0 && legacyUserId != 0 && [TGAccountStore currentAccountId] == 0)
         [self migrateSettings];
 
 	    TGTelegraphInstance.clientUserId = [[userDefaults objectForKey:@"telegraphUserId"] intValue];
@@ -5575,6 +5578,7 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
         }
         else
             path = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)[0];
+        path = [TGAccountStore directoryForRoot:path];
     });
     
     return path;
@@ -5604,6 +5608,7 @@ static unsigned int overrideIndexAbove(__unused id self, __unused SEL _cmd)
         }
         else
             path = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true)[0];
+        path = [TGAccountStore directoryForRoot:path];
     });
     
     return path;

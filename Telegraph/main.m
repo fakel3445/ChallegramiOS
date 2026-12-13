@@ -4,6 +4,7 @@
 #import "TGApplication.h"
 
 #import "TGDatabase.h"
+#import "TGAccountStore.h"
 
 int main(int argc, char *argv[])
 {
@@ -12,6 +13,8 @@ int main(int argc, char *argv[])
     
     @autoreleasepool
     {
+        // Applies a pending account switch before anything opens account data.
+        [TGAccountStore currentAccountId];
         [TGDatabase setDatabaseName:@"tgdata"];
      
         return UIApplicationMain(argc, argv, @"TGApplication", @"TGAppDelegate");

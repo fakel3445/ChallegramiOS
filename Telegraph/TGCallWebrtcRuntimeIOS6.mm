@@ -291,7 +291,9 @@ private:
 
 + (NSArray *)versionsWithIncludeReference:(bool)includeReference
 {
-    return @[ @"8.0.0" ];
+    // Versions implemented by tgcalls::InstanceImpl (the only engine registered
+    // in this runtime). 8.0.0 belongs to the v2 engine and must not be advertised.
+    return @[ @"2.7.7", @"5.0.0" ];
 }
 
 - (instancetype)initWithVersion:(NSString *)version customParameters:(NSString *)customParameters queue:(id)queue proxy:(id)proxy networkType:(int32_t)networkType dataSaving:(int32_t)dataSaving derivedState:(NSData *)derivedState key:(NSData *)key isOutgoing:(bool)isOutgoing connections:(NSArray *)connections maxLayer:(int32_t)maxLayer allowP2P:(bool)allowP2P allowTCP:(bool)allowTCP enableStunMarking:(bool)enableStunMarking logPath:(NSString *)logPath statsLogPath:(NSString *)statsLogPath sendSignalingData:(void (^)(NSData *))sendSignalingData videoCapturer:(id)videoCapturer preferredVideoCodec:(NSString *)preferredVideoCodec audioInputDeviceId:(NSString *)audioInputDeviceId audioDevice:(id)audioDevice directConnection:(id)directConnection

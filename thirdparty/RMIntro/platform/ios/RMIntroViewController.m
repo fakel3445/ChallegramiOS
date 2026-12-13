@@ -25,6 +25,7 @@
 #import "../../../../submodules/LegacyComponents/LegacyComponents/TGProgressWindow.h"
 
 #import "TGDatabase.h"
+#import "../../../../Telegraph/TGAccountStore.h"
 
 @interface UIScrollView (CurrentPage)
 - (int)currentPage;
@@ -80,6 +81,8 @@
 
     /* "Продолжить по QR" - second entry point, styled like the Start button. */
     TGModernButton *_qrLoginButton;
+    /* Back to another logged in account; hidden when there is none. */
+    TGModernButton *_accountsButton;
 }
 @end
 
@@ -381,6 +384,14 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
     [_qrLoginButton setContentEdgeInsets:UIEdgeInsetsMake(0.0f, 20.0f, 0.0f, 20.0f)];
     [_qrLoginButton addTarget:self action:@selector(qrLoginButtonPress) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:_qrLoginButton];
+
+    _accountsButton = [[TGModernButton alloc] init];
+    [_accountsButton setTitle:TGLocalized(@"Accounts.Title") forState:UIControlStateNormal];
+    [_accountsButton.titleLabel setFont:TGSystemFontOfSize(17.0f)];
+    [_accountsButton setTitleColor:UIColorRGB(0x2ca5e0) forState:UIControlStateNormal];
+    [_accountsButton addTarget:self action:@selector(accountsButtonPress) forControlEvents:UIControlEventTouchUpInside];
+    [_accountsButton sizeToFit];
+    [self.view addSubview:_accountsButton];
 }
 
 - (void)qrLoginButtonPress
@@ -447,8 +458,17 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
     return deviceScreen;
 }
 
+- (void)accountsButtonPress
+{
+    [TGAccountSwitcher presentFromController:self allowAdding:false];
+}
+
 - (void)viewWillLayoutSubviews
 {
+    CGFloat accountsButtonY = (iosMajorVersion() >= 7) ? 24.0f : 4.0f;
+    _accountsButton.frame = CGRectMake(12.0f, accountsButtonY, _accountsButton.frame.size.width, 36.0f);
+    [self.view bringSubviewToFront:_accountsButton];
+    
     UIInterfaceOrientation isVertical = (self.view.bounds.size.height / self.view.bounds.size.width > 1.0f);
     
     CGFloat statusBarHeight = (iosMajorVersion() >= 7) ? 0 : 20;
@@ -563,6 +583,7 @@ static NSString *replaceAppTitle(NSString *string, NSString *title) {
 
 - (void)viewWillAppear:(BOOL)animated
 {
+    _accountsButton.hidden = [TGAccountStore otherAccounts].count == 0;
     [super viewWillAppear:animated];
     
     if (_stillLogoView == nil && !_displayedStillLogo)

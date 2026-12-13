@@ -21,6 +21,9 @@ const int32_t TGCallMinLayer = 65;
 const int32_t TGCallMaxLayer = 92;
 const int32_t TGCallLegacyMaxLayer = 92;
 
+// Version string under which the bundled libtgvoip engine is negotiated.
+static NSString * const TGCallLibtgvoipVersion = @"2.4.4";
+
 @interface OngoingCallThreadLocalContextWebrtc : NSObject
 + (NSArray *)versionsWithIncludeReference:(bool)includeReference;
 @end
@@ -66,18 +69,21 @@ const int32_t TGCallLegacyMaxLayer = 92;
     }];
 }
 
++ (NSArray *)webrtcLibraryVersions {
+    Class callContextClass = NSClassFromString(@"OngoingCallThreadLocalContextWebrtc");
+    if (callContextClass == Nil || ![callContextClass respondsToSelector:@selector(versionsWithIncludeReference:)])
+        return [NSArray array];
+    return [(id)callContextClass versionsWithIncludeReference:false] ?: [NSArray array];
+}
+
 + (TLPhoneCallProtocol$phoneCallProtocol *)protocol {
     TLPhoneCallProtocol$phoneCallProtocol *phoneCallProtocol = [[TLPhoneCallProtocol$phoneCallProtocol alloc] init];
     phoneCallProtocol.flags = (1 << 0) | (1 << 1);
     phoneCallProtocol.min_layer = TGCallMinLayer;
     phoneCallProtocol.max_layer = TGCallMaxLayer;
-    Class callContextClass = NSClassFromString(@"OngoingCallThreadLocalContextWebrtc");
-    if (callContextClass != Nil && [callContextClass respondsToSelector:@selector(versionsWithIncludeReference:)])
-        phoneCallProtocol.library_versions = [(id)callContextClass versionsWithIncludeReference:false];
-    else
-        phoneCallProtocol.library_versions = [NSArray array];
-    if (phoneCallProtocol.library_versions == nil)
-        phoneCallProtocol.library_versions = [NSArray array];
+    // An empty list matches no peer, so libtgvoip is always advertised. The
+    // order is the preference order.
+    phoneCallProtocol.library_versions = [[self webrtcLibraryVersions] arrayByAddingObject:TGCallLibtgvoipVersion];
     TGLog(@"IOS6CALL protocol local flags=%d min=%d max=%d libs=%@", phoneCallProtocol.flags, phoneCallProtocol.min_layer, phoneCallProtocol.max_layer, phoneCallProtocol.library_versions);
     return phoneCallProtocol;
 }
