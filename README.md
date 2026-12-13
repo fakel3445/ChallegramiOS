@@ -1,5 +1,5 @@
-# FlowGram
-FlowGram - Legacy Telegram client for ios 6 - 8 on tele6ram sources
+# Challegram
+Challegram - Legacy Telegram client for ios 6 - 8 on FlowGram sources
 
 
 # Features:
@@ -23,8 +23,8 @@ Interface and assets adapted for legacy devices
 1. Clone the repository, including its submodules:
 
    ```bash
-   git clone --recursive https://github.com/fakel3445/FlowGram.git
-   cd FlowGram
+   git clone --recursive https://github.com/fakel3445/Challegram.git
+   cd Challegramram
    ```
    
 2. Add your own Telegram API credentials to `config.h`.
@@ -49,9 +49,9 @@ zip -r FlowGram.ipa Payload
 
 Enjoy
 
-Please sub to FlowGram Telegram [channel](https://t.me/RedGramiOS6)
+Please sub to Challegram Telegram [channel](https://t.me/MyChallegram)
 
 ## Credits
 
 - Telegram — original Telegram for iOS source code
-- Everyone who tests RedGram and reports bugs
+- Everyone who tests Challegram and reports bugs
